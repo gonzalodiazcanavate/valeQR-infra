@@ -26,8 +26,9 @@ Documentación de producto completa: repositorio `valeQR-docs` (ver su `index.md
 - Toda mejora de backups se valida con `scripts/restore-test.sh`.
 - `pg_dump` requiere superusuario: la RLS forzada impide volcar con el propietario.
 - Valida los cambios: `docker compose config`, `caddy validate`, `shellcheck` (lo hace CI; localmente con contenedores).
-- Commits convencionales; ramas cortas; PR obligatorio.
+- Commits convencionales. Ramas `v‹ver›/‹tipo›/‹titulo›` (`feat`, `fix`, `refactor`) creadas desde `v‹ver›/release`; `release` y `snapshot` solo reciben merges; `main` es solo histórico de versiones cerradas. Ver `valeQR-docs/docs/10-repositorios.md`.
+- `CHANGELOG.md` obligatorio: toda tarea añade su línea en `[Unreleased]` (formato Keep a Changelog, con el ID de la tarea).
 
 ## Definición de hecho
 
-Cambio validado + runbook/documentación actualizados + índice al día + PR con la plantilla completada. Si toca red, secretos o backups: revisión del agente de seguridad.
+Cambio validado + runbook/documentación actualizados + índice al día + PR con la plantilla completada + `CHANGELOG.md` actualizado. Si toca red, secretos o backups: revisión del agente de seguridad.
