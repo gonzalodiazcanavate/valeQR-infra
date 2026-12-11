@@ -5,11 +5,21 @@
 ## Piezas
 | Archivo | Para qué |
 |---|---|
-| `compose/dev.yml` | PostgreSQL 17 local con los roles reales: `docker compose -f compose/dev.yml up -d --wait` |
-| `compose/docker-compose.yml` | Producción: `postgres`, `migrate` (perfil `tools`), `api`, `caddy` |
+| `compose/dev.yml` | PostgreSQL 17 local con los roles reales y Mailpit: `docker compose -f compose/dev.yml up -d --wait` |
+| `compose/docker-compose.yml` | Producción: `postgres`, `migrate` (perfil `tools`), `api`, `worker`, `caddy` |
 | `compose/initdb/01-roles.sh` | Crea roles y base `autoqr` en la primera inicialización del volumen |
 | `compose/prod.env.example` | Variables necesarias (`compose/.env` real, no versionado) |
 | `caddy/Caddyfile` | TLS automático, CSP/HSTS, SPA, proxy a la API |
+
+## Worker (pg-boss)
+- Servicio `worker`: misma imagen que `api` (`API_TAG`), comando `node dist/worker.js`, sin puertos. Usa `DATABASE_URL` (rol `autoqr_app_login`) y las variables de email `SMTP_URL`, `EMAIL_FROM`, `APP_PUBLIC_URL`.
+- `stop_grace_period: 40s`: el worker, al recibir SIGTERM, espera hasta 25 s a los jobs en curso (`valeQR-api/docs/worker.md`). No bajarlo de 30 s. Comprobado en Compose: SIGTERM -> log de cierre -> exit 0.
+- `healthcheck: disable: true`: la imagen trae un HEALTHCHECK HTTP de la API que el worker nunca cumpliría. `deploy.sh` comprueba que el contenedor siga `running`.
+- Mismo endurecimiento que la API (`read_only`, `tmpfs /tmp`, `cap_drop: ALL`, `no-new-privileges`), 384 MB. Redes `db` + `edge` (necesita salida para SMTP/push).
+- Las migraciones se ejecutan siempre antes de arrancar `api` y `worker` (`deploy.sh`).
+
+## Mailpit (solo desarrollo)
+`compose/dev.yml` incluye Mailpit (`axllent/mailpit`, tag fijo): SMTP en `127.0.0.1:1025` (`SMTP_URL=smtp://127.0.0.1:1025`) y bandeja web en `http://localhost:8025`. No entrega nada fuera de la máquina. En staging y producción `SMTP_URL` apunta al proveedor real (aún por decidir, pregunta N3); vacío = sin envío.
 
 ## Roles de base de datos
 | Rol | Uso |
@@ -24,7 +34,7 @@ Las contraseñas solo se aplican al crear el volumen; cambiarlas después requie
 ## Redes y límites
 - `db` (`internal: true`): PostgreSQL, API y migraciones. Sin salida a internet.
 - `edge`: Caddy y API (la API necesita salida para email y push).
-- Solo Caddy publica puertos (80, 443 TCP/UDP). Límites de memoria: postgres 1 GB, api 512 MB, caddy 256 MB (VPS de 4 GB).
+- Solo Caddy publica puertos (80, 443 TCP/UDP). Límites de memoria: postgres 1 GB, api 512 MB, worker 384 MB, caddy 256 MB (VPS de 4 GB).
 - API: `read_only`, `tmpfs /tmp`, `cap_drop: ALL`, `no-new-privileges`.
 
 ## Caddy
@@ -38,4 +48,4 @@ Las contraseñas solo se aplican al crear el volumen; cambiarlas después requie
 
 ## Decisiones y deuda
 - Staging compartiendo VPS aún no está definido (conflicto de puertos 80/443); se resolverá al elegir proveedor.
-- Sin worker todavía (llegará con pg-boss).
+- Proveedor de email real sin decidir (N3): hoy solo Mailpit en dev.
