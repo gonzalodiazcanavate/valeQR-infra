@@ -22,7 +22,7 @@
 | Tests | <test/...> |
 
 ## Contratos
-<Endpoints, esquemas, eventos, códigos de error. Enlace a `valeQR-contract`.>
+<Endpoints, esquemas, eventos, códigos de error. Enlace a `src/contract/` y a `08-api.md`.>
 
 ## Datos
 <Tablas implicadas, índices, RLS, retención.>
