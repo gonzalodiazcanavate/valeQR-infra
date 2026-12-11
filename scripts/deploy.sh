@@ -22,7 +22,7 @@ current="$(grep '^API_TAG=' compose/.env | cut -d= -f2- || true)"
 
 set_tag "$TAG"
 echo ">> Descargando imágenes ($TAG)"
-"${COMPOSE[@]}" pull api migrate caddy
+"${COMPOSE[@]}" pull api worker migrate caddy
 
 echo ">> Arrancando PostgreSQL"
 "${COMPOSE[@]}" up -d postgres
@@ -30,13 +30,15 @@ echo ">> Arrancando PostgreSQL"
 echo ">> Migraciones"
 "${COMPOSE[@]}" --profile tools run --rm migrate
 
-echo ">> Arrancando API y Caddy"
-"${COMPOSE[@]}" up -d --remove-orphans api caddy
+echo ">> Arrancando API, worker y Caddy"
+"${COMPOSE[@]}" up -d --remove-orphans api worker caddy
 
 echo ">> Comprobando salud"
 for _ in $(seq 1 30); do
   status="$("${COMPOSE[@]}" ps --format '{{.Health}}' api 2>/dev/null || true)"
-  if [ "$status" = "healthy" ]; then
+  # El worker no tiene healthcheck: basta con que siga en ejecución.
+  worker_state="$("${COMPOSE[@]}" ps --format '{{.State}}' worker 2>/dev/null || true)"
+  if [ "$status" = "healthy" ] && [ "$worker_state" = "running" ]; then
     echo ">> OK: $TAG desplegado"
     echo "$TAG" >"$STATE_DIR/deployed_tag"
     exit 0
@@ -44,7 +46,7 @@ for _ in $(seq 1 30); do
   sleep 2
 done
 
-echo "!! La API no está sana tras el despliegue de $TAG" >&2
-"${COMPOSE[@]}" logs --tail 50 api >&2
+echo "!! La API o el worker no están sanos tras el despliegue de $TAG" >&2
+"${COMPOSE[@]}" logs --tail 50 api worker >&2
 echo "!! Rollback: scripts/rollback.sh" >&2
 exit 1

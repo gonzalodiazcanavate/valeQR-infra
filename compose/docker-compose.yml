@@ -42,11 +42,39 @@ services:
       TRUST_PROXY: 'true'
       LOG_LEVEL: ${LOG_LEVEL:-info}
       MIN_APP_VERSION: ${MIN_APP_VERSION:-0.0.0}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-}
     depends_on:
       postgres:
         condition: service_healthy
     networks: [db, edge]
     mem_limit: 512m
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+  # Mismo build que la API con otro comando (ver valeQR-api docs/worker.md). Sin puertos.
+  # SIGTERM -> apagado ordenado de pg-boss (espera hasta 25 s a los jobs en curso): de ahí stop_grace_period.
+  worker:
+    image: ghcr.io/gonzalodiazcanavate/valeqr-api:${API_TAG:?}
+    command: ['node', 'dist/worker.js']
+    restart: unless-stopped
+    stop_grace_period: 40s
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://autoqr_app_login:${AUTOQR_APP_PASSWORD}@postgres:5432/autoqr
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SMTP_URL: ${SMTP_URL:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-}
+    # La imagen trae un HEALTHCHECK HTTP de la API; el worker no escucha en ningún puerto.
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [db, edge]
+    mem_limit: 384m
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
