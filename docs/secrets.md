@@ -12,7 +12,7 @@ Nada secreto en claro en git, CI ni logs. Cifrado con **sops + age**; cada secre
 | Clave privada age del VPS (descifrar `.enc`) | Solo en el VPS (`~/.config/sops/age/keys.txt`) + copia del operador |
 | Clave privada age de **backups** | **Nunca** en el VPS; custodia del operador |
 | Claves de firma del QR (`kid`) | En `prod.env` cuando se implemente (rotables con solape) |
-| `CONTRACT_DEPLOY_KEY` (lectura del contrato) | Secreto de Actions en `valeQR-api` y `valeQR-app`; deploy key de solo lectura en `valeQR-contract` |
+| ~~`CONTRACT_DEPLOY_KEY`~~ | **Ya no hace falta**: `valeQR-contract` está retirado y `api`/`app` llevan sus esquemas en `src/contract/` (ADR-017 de `valeQR-docs`). Si existe, borrar el secreto en `valeQR-api` y `valeQR-app` y la deploy key en `valeQR-contract` |
 | `DEPLOY_*` | Secretos del environment `production` de este repo |
 
 ## Uso

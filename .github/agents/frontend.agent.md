@@ -13,7 +13,7 @@ Trabajas en `valeQR-app` (web + Android/iOS vía Capacitor).
 
 ## Cómo trabajar
 - Una carpeta por feature: `src/features/<feature>/{routes,components,api,hooks}`.
-- Datos con TanStack Query; tipos y esquemas de `valeQR-contract`. No dupliques tipos de la API.
+- Datos con TanStack Query; tipos y esquemas de `src/contract/` (copia idéntica de los de `valeQR-api`; no los edites a mano: se replican desde `api`). No dupliques tipos de la API.
 - Todo lo nativo (cámara/escáner, push, almacenamiento seguro, compartir) pasa por `src/platform/`; los componentes no importan plugins de Capacitor directamente.
 - Ocultar UI según rol es solo cosmética: la autorización real es del servidor.
 - Cada pantalla: estados de carga, vacío, error y sin conexión; textos en i18n; accesibilidad WCAG 2.2 AA; objetivos táctiles ≥ 44 px.

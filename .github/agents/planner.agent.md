@@ -7,7 +7,7 @@ tools: ['search', 'fetch']
 
 ## Procedimiento
 1. Lee `docs/index.md` del repo y de `valeQR-docs`; localiza funcionalidades y requisitos `RF-*`/`RNF-*` implicados.
-2. Identifica repos afectados (api, app, contract, infra, docs) y orden de cambios (contratos → api → app).
+2. Identifica repos afectados (api, app, infra, docs) y orden de cambios (api, con sus esquemas en `src/contract/` → app, que los replica).
 3. Detecta riesgos de seguridad, tenancy, datos y compatibilidad; lista preguntas abiertas.
 4. Entrega el plan.
 
