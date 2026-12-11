@@ -6,10 +6,10 @@
 Se ejecuta en el VPS, en la raíz del repo, con `compose/.env` presente.
 
 1. Guarda el tag actual en `.deploy/previous_tag` y escribe el nuevo `API_TAG`.
-2. `pull` de `api`, `migrate` y `caddy`.
+2. `pull` de `api`, `worker`, `migrate` y `caddy`.
 3. Arranca `postgres` y ejecuta **migraciones** (`migrate`, una sola vez).
-4. `up -d api caddy`.
-5. Espera `healthy` de la API (hasta 60 s). Si falla: muestra logs y avisa para hacer rollback.
+4. `up -d api worker caddy` (el worker siempre después de las migraciones).
+5. Espera `healthy` de la API y el worker en `running` (hasta 60 s). Si falla: muestra logs y avisa para hacer rollback.
 
 **Rollback**: `scripts/rollback.sh` (vuelve al tag de `.deploy/previous_tag`). Las migraciones no se revierten: deben ser expand/contract.
 
