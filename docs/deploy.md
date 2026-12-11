@@ -25,5 +25,10 @@ scp dist.tar.gz <vps>:/tmp/ && ssh <vps> 'cd /opt/valeQR-infra && scripts/web-de
 ## Workflow de GitHub (`.github/workflows/deploy.yml`)
 `workflow_dispatch` con el tag como entrada, sobre el *environment* `production`. **Configurar en GitHub**: reviewers obligatorios en ese environment y los secretos `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`. Ejecuta por SSH `git pull` + `scripts/deploy.sh <tag>`.
 
+## Ramas y entornos
+- **Producción** se despliega desde **tags** (`sha-<commit>` o `vX.Y.Z`) de imágenes construidas en `v‹ver›/release`, lanzando manualmente el workflow de despliegue. Nunca desde ramas de tarea ni `snapshot`.
+- **`v‹ver›/snapshot`** desplegará automáticamente a staging cuando exista (T70); hoy solo ejecuta la validación de CI.
+- La CI de este repo (`.github/workflows/ci.yml`) valida en `pull_request` y en `push` a `v*/snapshot`, `v*/release` y `main`.
+
 ## Pendiente
 Despliegue automático de la web, smoke test externo tras el deploy, blue/green si el reinicio visible molesta.
