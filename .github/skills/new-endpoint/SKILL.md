@@ -1,12 +1,12 @@
 ---
 name: new-endpoint
-description: Pasos para añadir un endpoint a valeQR-api con contrato, permisos, auditoría y tests de rol y aislamiento. Usar al crear o modificar rutas de la API.
+description: Pasos para añadir un endpoint a valeQR-api con esquemas, permisos, auditoría y tests de rol y aislamiento. Usar al crear o modificar rutas de la API.
 ---
 
 # new-endpoint
 
 1. **Contexto**: aplica `context-sync`; localiza el requisito `RF-*`.
-2. **Contrato** (`valeQR-contract`): esquemas Zod de entrada/salida, códigos de error de dominio; publica versión compatible.
+2. **Esquemas** (`src/contract/` de `valeQR-api`): esquemas Zod de entrada/salida, códigos de error de dominio; compatibles hacia atrás. Réplica idéntica en `src/contract/` de `valeQR-app` (en esta tarea o en la de app que lo consume).
 3. **Ruta**: bajo `/v1/orgs/{orgId}/...` si es de organización; validación Zod; tamaño máximo de cuerpo; rate limit si es sensible.
 4. **Policy**: define el rol mínimo y reglas de propiedad (`propio`); denegado por defecto. Verifica membership activa y organización no suspendida.
 5. **Servicio**: lógica de negocio; transacción cuando haya varias escrituras; `Idempotency-Key` si es una operación crítica.
