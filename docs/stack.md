@@ -41,10 +41,10 @@ Las contraseñas solo se aplican al crear el volumen; cambiarlas después requie
 - Dominios por `APP_DOMAIN` y `API_DOMAIN`. La SPA se sirve desde `${WEB_ROOT}/current` (symlink atómico, ver `deploy.md`).
 - CSP estricta (`default-src 'self'`, `connect-src` solo la API), HSTS, `Permissions-Policy` con cámara solo propia. `index.html` sin caché; `/assets/*` inmutables.
 - `/.well-known/apple-app-site-association` con `Content-Type: application/json`. `assetlinks.json` y el AASA los aporta la SPA (`public/.well-known/`, pendiente en `valeQR-app`).
-- CORS lo gestiona la API (pendiente de implementar).
+- CORS lo gestiona la API (`CORS_ORIGINS`, implementado en `valeQR-api`); Caddy no lo toca.
 
 ## Validación
-`docker compose config -q`, `caddy validate` y `shellcheck` en CI.
+Sin CI: se ejecutan en local `node scripts/docs-check.mjs`, `docker compose -f compose/docker-compose.yml config -q` (con un `compose/.env` de prueba con todas las variables rellenas) y `docker compose -f compose/dev.yml config -q`, `caddy validate` y `shellcheck scripts/*.sh` (estos dos, con contenedores si no están instalados).
 
 ## Decisiones y deuda
 - Staging compartiendo VPS aún no está definido (conflicto de puertos 80/443); se resolverá al elegir proveedor.
