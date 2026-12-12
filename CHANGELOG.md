@@ -7,6 +7,9 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 ### Eliminado
 - CI de GitHub Actions eliminada hasta que el proyecto esté más avanzado (`.github/workflows/ci.yml`).
 
+### Corregido
+- `docs/stack.md` ya no dice que CORS esté pendiente (lo implementa la API con `CORS_ORIGINS`); `docs/deploy.md` ya no cita `ci.yml` ni una validación de CI en `snapshot`.
+
 ### Añadido
 - Infraestructura inicial: Compose (dev y producción), Caddy, scripts de despliegue/rollback, backups cifrados con age y runbooks.
 - Variables de entorno de ejemplo para desarrollo, staging y producción.
@@ -14,6 +17,7 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 - Servicio worker y Mailpit para desarrollo (T12).
 
 ### Cambiado
+- Documentación (`docs/deploy.md`, `docs/stack.md`, `AGENTS.md`, agente devops) sin referencias a una CI inexistente: las validaciones se hacen en local y se documenta que ningún workflow publica ya la imagen de la API (se construye y sube a mano antes de desplegar).
 - Secreto `CONTRACT_DEPLOY_KEY` documentado como innecesario y plantillas/agentes sin referencias a `valeQR-contract` (retirado, ADR-017 de `valeQR-docs`).
 - `deploy.sh` descarga y reinicia también el worker y lo comprueba tras el despliegue; variables `SMTP_URL`, `EMAIL_FROM` y `APP_PUBLIC_URL` en los `*.env.example` (T12).
 - CI por ramas de versión: validación en `pull_request` y `push` a `v*/snapshot`, `v*/release` y `main` (T04).

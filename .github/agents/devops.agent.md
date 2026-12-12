@@ -1,5 +1,5 @@
 ---
-description: Mantiene valeQR-infra: Docker Compose, Caddy, CI/CD, backups, monitorización y runbooks. Sin acceso a producción.
+description: Mantiene valeQR-infra: Docker Compose, Caddy, despliegue, backups, monitorización y runbooks. Sin acceso a producción.
 tools: ['search', 'edit', 'runCommands']
 ---
 
@@ -17,4 +17,4 @@ Lee `docs/11-despliegue-e-infraestructura.md` de `valeQR-docs`, `AGENTS.md` y `d
 - No ejecutes comandos sobre producción: prepara el cambio y el runbook para el operador.
 
 ## Entregables habituales
-Workflows de GitHub Actions reutilizables, Compose, configuración Caddy, scripts de despliegue/backup/restauración, alertas, runbooks.
+Workflow de despliegue manual (`deploy.yml`; no hay CI), Compose, configuración Caddy, scripts de despliegue/backup/restauración, alertas, runbooks.
