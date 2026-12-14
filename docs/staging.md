@@ -29,7 +29,7 @@ Requisitos: VPS preparado ([vps-bootstrap.md](vps-bootstrap.md)) y dominio regis
    docker build -t ghcr.io/gonzalodiazcanavate/valeqr-api:$TAG .
    docker push ghcr.io/gonzalodiazcanavate/valeqr-api:$TAG   # token con write:packages
    ```
-3. **En el VPS**, en `/opt/valeQR-infra`:
+3. **En el VPS**, en `/opt/valeQR-infra` (debe estar en `v0.1.0/release`, no en `main`: `git branch --show-current`; ver vps-bootstrap §3):
    ```bash
    mkdir -p /srv/autoqr-staging/web/releases /srv/autoqr/web/releases
    cp compose/staging/env.example compose/staging/.env   # rellenar: claves y contraseñas propias de staging

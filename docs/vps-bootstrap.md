@@ -24,9 +24,12 @@ Restringe el 22 por IP si es posible. Ojo: Docker publica puertos saltándose `u
 ## 3. Docker y repo
 ```bash
 curl -fsSL https://get.docker.com | sh && usermod -aG docker deploy
-git clone git@github.com:gonzalodiazcanavate/valeQR-infra.git /opt/valeQR-infra   # con deploy key de solo lectura
+# -b: `main` solo recibe versiones cerradas y aún no tiene estos ficheros. Con deploy key de solo lectura.
+git clone -b v0.1.0/release git@github.com:gonzalodiazcanavate/valeQR-infra.git /opt/valeQR-infra
 mkdir -p /srv/autoqr/web/releases /srv/autoqr/backups /srv/autoqr-staging/web/releases
 ```
+Es un único checkout para producción y staging (staging usa la infraestructura de `release`); los despliegues hacen `git pull` de esa rama. Al cerrar versión, cambiar de rama a la nueva `v‹ver›/release`.
+
 Descifrar `compose/.env` (ver `secrets.md`) y `docker login ghcr.io` con un token `read:packages`.
 
 ## 4. Primer arranque
