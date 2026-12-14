@@ -5,6 +5,8 @@ name: autoqr-staging
 services:
   postgres:
     mem_limit: 384m
+    # Staging no tiene copias: sin archivado WAL aunque el .env lo pida (si no, el WAL llenaría el disco).
+    command: !override [postgres]
   api:
     mem_limit: 256m
     networks:
