@@ -1,0 +1,42 @@
+# Proxy público (Caddy): único servicio que publica puertos; sirve producción y staging del mismo VPS.
+# Variables en compose/edge/.env (ver env.example). Arrancar o recargar: scripts/edge.sh
+name: autoqr-edge
+
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      # Un dominio sin definir deja ese sitio inactivo (HTTP en un nombre `.invalid`, sin certificado).
+      APP_DOMAIN: ${APP_DOMAIN:-http://app.disabled.invalid}
+      API_DOMAIN: ${API_DOMAIN:-http://api.disabled.invalid}
+      STAGING_APP_DOMAIN: ${STAGING_APP_DOMAIN:-http://staging-app.disabled.invalid}
+      STAGING_API_DOMAIN: ${STAGING_API_DOMAIN:-http://staging-api.disabled.invalid}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      # La carpeta (no el fichero suelto): así `caddy reload` ve el Caddyfile nuevo tras un `git pull`.
+      - ../../caddy:/etc/caddy:ro
+      - ${WEB_ROOT:-/srv/autoqr/web}:/srv/web:ro
+      - ${STAGING_WEB_ROOT:-/srv/autoqr-staging/web}:/srv/web-staging:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    # Una red por entorno: las API de producción y staging no se ven entre sí.
+    networks: [prod, staging]
+    mem_limit: 256m
+    security_opt: ['no-new-privileges:true']
+
+networks:
+  # Las crean scripts/edge.sh y scripts/deploy.sh (`docker network create`).
+  prod:
+    name: autoqr-proxy-prod
+    external: true
+  staging:
+    name: autoqr-proxy-staging
+    external: true
+
+volumes:
+  caddy_data:
+  caddy_config:
