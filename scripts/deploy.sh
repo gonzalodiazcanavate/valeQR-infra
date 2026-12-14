@@ -33,6 +33,11 @@ if [ -z "${DEPLOY_SKIP_PULL:-}" ]; then
 fi
 
 echo ">> Arrancando PostgreSQL ($ENVIRONMENT)"
+"${COMPOSE[@]}" build postgres
+# Con archivado WAL, el relé hacia el S3 tiene que estar antes que PostgreSQL (staging nunca archiva).
+if [ "$ENVIRONMENT" = prod ] && grep -Eq "^PG_ARCHIVE_MODE=['\"]?on['\"]?$" "$ENV_FILE"; then
+  "${COMPOSE[@]}" up -d s3-relay
+fi
 "${COMPOSE[@]}" up -d postgres
 
 echo ">> Migraciones"

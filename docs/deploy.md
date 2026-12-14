@@ -7,11 +7,13 @@ Se ejecuta en el VPS, en la raíz del repo, con el `.env` del entorno presente (
 
 1. Guarda el tag actual en `.deploy/previous_tag` (staging: `.deploy/staging/`) y escribe el nuevo `API_TAG`.
 2. Crea las redes del proxy si faltan y hace `pull` de `api`, `worker` y `migrate`.
-3. Arranca `postgres` y ejecuta **migraciones** (`migrate`, una sola vez).
+3. Construye la imagen de `postgres` (con pgBackRest; en caché si no ha cambiado), arranca los relés si `PG_ARCHIVE_MODE=on` y `postgres`, y ejecuta **migraciones** (`migrate`, una sola vez).
 4. `up -d api worker` (el worker siempre después de las migraciones).
 5. `scripts/edge.sh`: actualiza y arranca Caddy o le hace recargar el Caddyfile.
 6. Espera `healthy` de la API y el worker en `running` (hasta 60 s). Si falla: muestra logs y avisa para hacer rollback.
 7. Comprueba `https://<dominio web>/v1/app-config` pasando por Caddy. Solo **avisa** si falla (DNS, certificado o proxy): un rollback no lo arreglaría.
+
+La imagen de `postgres` se construye en el VPS (necesita salida a Docker Hub y a los repositorios de Alpine). Un despliegue que cambie su imagen o configuración **recrea PostgreSQL** (unos segundos de corte), también con el archivado apagado. Para actualizar pgBackRest hay que reconstruir sin caché (`docker compose … build --pull --no-cache postgres`).
 
 **Rollback**: `scripts/rollback.sh [prod|staging]` (vuelve al tag de `.deploy/previous_tag`). Las migraciones no se revierten: deben ser expand/contract.
 
