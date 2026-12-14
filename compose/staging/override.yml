@@ -9,12 +9,16 @@ services:
     command: !override [postgres]
   api:
     mem_limit: 256m
+    environment:
+      SENTRY_ENVIRONMENT: staging
     networks:
       proxy:
         # !override: sin él se sumaría el alias `api-prod` y Caddy mezclaría producción y staging.
         aliases: !override [api-staging]
   worker:
     mem_limit: 256m
+    environment:
+      SENTRY_ENVIRONMENT: staging
 
 networks:
   proxy: !override

@@ -25,6 +25,9 @@ select_env() {
   esac
 }
 
+# Lee una variable de $ENV_FILE sin ejecutarlo (quita las comillas que la envuelvan). Vacía si no está.
+env_var() { grep "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- | sed "s/^['\"]//; s/['\"]$//" || true; }
+
 # Redes compartidas entre Caddy (compose/edge) y cada API. Idempotente.
 ensure_networks() {
   local net

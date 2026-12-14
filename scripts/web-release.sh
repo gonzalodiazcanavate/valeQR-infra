@@ -4,6 +4,7 @@
 #
 #   scripts/web-release.sh build <prod|staging> <ref> <salida.tar.gz>
 #       staging: rama v<ver>/snapshot · prod: tag v<ver>. APP_DIR: checkout de valeQR-app (../valeQR-app).
+#       VITE_SENTRY_DSN (opcional): DSN de Sentry de la web; vacío = desactivado.
 #   scripts/web-release.sh send <prod|staging> <dist.tar.gz> <usuario@host>
 #       Sube el paquete y ejecuta web-deploy.sh allí. REMOTE_DIR: repo de infra en el VPS (/opt/valeQR-infra).
 set -euo pipefail
@@ -34,7 +35,9 @@ build() {
   trap 'rm -rf "$tmp"' EXIT
   git -C "$app_dir" archive "$commit" | tar -x -C "$tmp"
   # Sin VITE_API_URL: la web llama a /v1 en su propio dominio (también si el shell la tiene definida).
-  (cd "$tmp" && pnpm install --frozen-lockfile && VITE_API_URL='' pnpm build)
+  # Sentry: la app aún no lo integra (docs/monitoring.md).
+  (cd "$tmp" && pnpm install --frozen-lockfile &&
+    VITE_API_URL='' VITE_SENTRY_DSN="${VITE_SENTRY_DSN:-}" VITE_SENTRY_ENVIRONMENT="$target" pnpm build)
   [ -f "$tmp/dist/index.html" ] || die "El build no ha generado dist/index.html"
   tar -czf "$out" -C "$tmp/dist" .
   echo ">> $out ($target, $ref, commit $commit)"

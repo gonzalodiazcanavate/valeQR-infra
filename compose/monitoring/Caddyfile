@@ -1,0 +1,12 @@
+# Latidos (monitores «Push») del VPS hacia Uptime Kuma. Nada más de Kuma sale a internet.
+{$KUMA_PUSH_DOMAIN} {
+	header -Server
+
+	handle /api/push/* {
+		reverse_proxy uptime-kuma:3001
+	}
+
+	handle {
+		respond 404
+	}
+}

@@ -19,6 +19,7 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 - `docs/stack.md` ya no dice que CORS esté pendiente (lo implementa la API con `CORS_ORIGINS`); `docs/deploy.md` ya no cita `ci.yml` ni una validación de CI en `snapshot`.
 
 ### Añadido
+- Monitorización y gestión de errores (T74): Uptime Kuma en una máquina aparte (`compose/monitoring/`, solo los latidos son públicos), `scripts/host-check.sh` (disco, contenedores y worker), latidos de copias, variables `SENTRY_DSN` para `api`, `worker` y `app` (aún sin integrar en el código) y runbook `docs/monitoring.md`. Ensayado en local; sin activar.
 - Archivado WAL y PITR con pgBackRest a un S3 cifrado, desactivado por defecto: imagen de PostgreSQL propia, relés para que la BD siga sin salida a internet, `scripts/pgbackrest.sh`, `restore-test.sh --pitr` y runbook en `docs/backups.md`. Ensayado en local contra un S3 simulado; sin activar (T73, RNF-DUR-01..03).
 - Despliegue de la web con `scripts/web-release.sh` y el workflow manual `deploy-web.yml`: construye `valeQR-app` desde `v‹ver›/snapshot` (staging) o un tag `v‹ver›` (producción, con aprobación) y lo envía al VPS. Sin disparo automático mientras no haya CI; sin probar en un VPS (T71).
 - Entorno staging preparado (sin desplegar): stack separado en el mismo VPS (`compose/staging/`), `deploy.sh`, `rollback.sh` y `web-deploy.sh` con entorno `staging`, workflow manual `deploy-staging.yml` y runbook `docs/staging.md` (T70).
