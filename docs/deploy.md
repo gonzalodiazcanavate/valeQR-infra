@@ -17,12 +17,36 @@ Se ejecuta en el VPS, en la raíz del repo, con el `.env` del entorno presente (
 
 Tags: `sha-<commit>` o `vX.Y.Z` de `ghcr.io/gonzalodiazcanavate/valeqr-api`. **No usar `latest` en producción.** Ningún workflow construye ni publica la imagen hoy (ese paso existía solo en el antiguo `ci.yml` de `valeQR-api`, ya eliminado): hay que construirla y subirla a mano desde `valeQR-api` (`docker build`, `docker tag`, `docker push`; ver `valeQR-api/docs/dev-and-ci.md`) **antes** de lanzar el despliegue, que solo hace `pull`.
 
-## Web (`scripts/web-deploy.sh <dist.tar.gz> [prod|staging]`)
-Descomprime en `<carpeta web>/releases/<timestamp>` (`/srv/autoqr/web` o `/srv/autoqr-staging/web`; `WEB_ROOT` lo cambia), comprueba `index.html`, cambia el symlink relativo `current` de forma atómica y conserva las últimas 5 versiones. El build va **sin** `VITE_API_URL` (la web usa `/v1` en su propio dominio). Procedimiento manual por ahora:
+## Web
+**Todo el despliegue de la web se lanza a mano.** El automático (fusionar en `snapshot` → staging, tag → producción) necesita una CI en `valeQR-app`, que hoy no existe (ver «Para que sea automático»). Nada de lo de abajo se ha probado contra un VPS ni en GitHub Actions; `web-release.sh` está ensayado en local.
+
+| Entorno | Ref de `valeQR-app` admitida |
+|---|---|
+| `staging` | rama `v‹ver›/snapshot` |
+| `prod` | tag `v‹ver›` (lo crea el responsable al cerrar versión; hoy no hay ninguno) |
+
+### Desde la máquina del operador (`scripts/web-release.sh`)
 ```bash
-tar -czf dist.tar.gz -C dist .          # en valeQR-app tras pnpm build
-scp dist.tar.gz <vps>:/tmp/ && ssh <vps> 'cd /opt/valeQR-infra && scripts/web-deploy.sh /tmp/dist.tar.gz'
+scripts/web-release.sh build staging v0.1.0/snapshot dist.tar.gz   # APP_DIR: checkout de la app (por defecto ../valeQR-app)
+scripts/web-release.sh send  staging dist.tar.gz <usuario>@<vps>   # REMOTE_DIR: infra en el VPS (/opt/valeQR-infra)
 ```
+- `build` construye lo que hay en `origin` (no el checkout local ni sus ficheros `.env`), en un directorio temporal, con `pnpm install --frozen-lockfile` y **sin** `VITE_API_URL` (la web usa `/v1` en su propio dominio).
+- `send` sube el paquete por una sola conexión SSH, hace `git pull --ff-only` en el VPS y ejecuta `web-deploy.sh`.
+
+### Workflow `deploy-web.yml`
+`workflow_dispatch` con `target` (`staging` o `prod`) y `ref`. El job `build` llama a `web-release.sh build` y guarda `dist.tar.gz` como artefacto (14 días); el job `deploy`, sobre el *environment* `staging` o `production`, lo envía con `web-release.sh send`. El build ejecuta código de dependencias, por eso va en un job sin la clave SSH del VPS.
+
+**Configurar en GitHub** (además de los `DEPLOY_*` de cada environment):
+- Secreto de repositorio `APP_DEPLOY_KEY` en `valeQR-infra`: clave privada de una *deploy key* **de solo lectura** de `valeQR-app`.
+- Reviewers obligatorios en `production` (la aprobación previa). Comprobar que el plan de GitHub los permite en repositorios privados; si no, producción queda sin aprobación y conviene desplegarla solo con el script.
+
+Como el resto de workflows, GitHub solo lo ofrece si el fichero está en la rama por defecto (`main`): hasta cerrar la versión, usar el script.
+
+### En el VPS (`scripts/web-deploy.sh <dist.tar.gz> [prod|staging]`)
+Descomprime en `<carpeta web>/releases/<timestamp>` (`/srv/autoqr/web` o `/srv/autoqr-staging/web`; `WEB_ROOT` lo cambia), comprueba `index.html`, cambia el symlink relativo `current` de forma atómica y conserva las últimas 5 versiones desplegadas. Volver a la anterior: repetir el despliegue de la ref anterior (en staging, donde solo hay rama, reapuntar el enlace en el VPS: `ln -sfn releases/<anterior> current`, dentro de la carpeta web).
+
+### Para que sea automático (pendiente)
+Al reintroducir la CI de `valeQR-app`: que, con las comprobaciones en verde, al fusionar en `v‹ver›/snapshot` o al etiquetar `v‹ver›` lance este workflow (`gh workflow run deploy-web.yml` con un token limitado a `actions:write` en `valeQR-infra`), con `target` y `ref`. El workflow tendrá que estar en `main`. La aprobación de producción sigue en el environment. Sustituir el job `build` por el artefacto de la CI de la app (descargarlo entre repositorios exige otro token) solo merece la pena si construir dos veces molesta.
 
 ## Workflow de GitHub (`.github/workflows/deploy.yml`)
 `workflow_dispatch` con el tag como entrada, sobre el *environment* `production`. **Configurar en GitHub**: reviewers obligatorios en ese environment y los secretos `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`. Ejecuta por SSH `git pull` + `scripts/deploy.sh <tag>`.
@@ -30,7 +54,7 @@ scp dist.tar.gz <vps>:/tmp/ && ssh <vps> 'cd /opt/valeQR-infra && scripts/web-de
 ## Ramas y entornos
 - **Producción** se despliega desde **tags** (`sha-<commit>` o `vX.Y.Z`) de imágenes construidas a mano a partir de `v‹ver›/release`, lanzando manualmente el workflow de despliegue. Nunca desde ramas de tarea ni `snapshot`.
 - **Staging** se despliega con imágenes `sha-<commit>` construidas desde `v‹ver›/snapshot` ([staging.md](staging.md)). Fusionar en `snapshot` no dispara nada (no hay CI).
-- Este repo no tiene CI: sus workflows son `deploy.yml` y `deploy-staging.yml` (despliegues manuales). Las validaciones se ejecutan en local (ver `stack.md`).
+- Este repo no tiene CI: sus workflows son `deploy.yml`, `deploy-staging.yml` y `deploy-web.yml` (despliegues manuales). Las validaciones se ejecutan en local (ver `stack.md`).
 
 ## Pendiente
-Despliegue automático de la web, smoke test externo tras el deploy, blue/green si el reinicio visible molesta.
+Despliegue automático de la web (hoy manual, ver arriba), smoke test externo tras el deploy, blue/green si el reinicio visible molesta.

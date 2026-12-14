@@ -8,6 +8,7 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 - CI de GitHub Actions eliminada hasta que el proyecto esté más avanzado (`.github/workflows/ci.yml`).
 
 ### Corregido
+- `web-deploy.sh` elegía las versiones a conservar por la fecha del directorio (la del build): redesplegar un paquete antiguo borraba la versión recién activada y dejaba la web rota (T71).
 - Runbooks: el VPS debe clonar `v‹ver›/release`; `main` aún no tiene la infraestructura de staging (T70).
 - La web no podía llamar a la API (D68): Caddy sirve `/v1` en el dominio de la web (mismo origen, sin CORS y con la cookie CSRF legible); la CSP queda en `connect-src 'self'` (T70).
 - `web-deploy.sh` creaba el enlace `current` con ruta absoluta del host, roto dentro del contenedor de Caddy (la web habría dado 404) (T70).
@@ -18,6 +19,7 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 - `docs/stack.md` ya no dice que CORS esté pendiente (lo implementa la API con `CORS_ORIGINS`); `docs/deploy.md` ya no cita `ci.yml` ni una validación de CI en `snapshot`.
 
 ### Añadido
+- Despliegue de la web con `scripts/web-release.sh` y el workflow manual `deploy-web.yml`: construye `valeQR-app` desde `v‹ver›/snapshot` (staging) o un tag `v‹ver›` (producción, con aprobación) y lo envía al VPS. Sin disparo automático mientras no haya CI; sin probar en un VPS (T71).
 - Entorno staging preparado (sin desplegar): stack separado en el mismo VPS (`compose/staging/`), `deploy.sh`, `rollback.sh` y `web-deploy.sh` con entorno `staging`, workflow manual `deploy-staging.yml` y runbook `docs/staging.md` (T70).
 - Gestión y rotación de claves de firma de QR: `QR_SIGNING_KEYS` en Compose y ejemplos de entorno, y runbook de rotación en `docs/secrets.md` (T56).
 - Infraestructura inicial: Compose (dev y producción), Caddy, scripts de despliegue/rollback, backups cifrados con age y runbooks.
