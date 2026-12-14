@@ -17,6 +17,7 @@
 - `healthcheck: disable: true`: la imagen trae un HEALTHCHECK HTTP de la API que el worker nunca cumpliría. `deploy.sh` comprueba que el contenedor siga `running`.
 - Mismo endurecimiento que la API (`read_only`, `tmpfs /tmp`, `cap_drop: ALL`, `no-new-privileges`), 384 MB. Redes `db` + `edge` (necesita salida para SMTP/push).
 - Las migraciones se ejecutan siempre antes de arrancar `api` y `worker` (`deploy.sh`).
+- Tareas periódicas: **sin cron en el host**. Las programa pg-boss (hoy, la caducidad de tickets cada 15 min; `valeQR-api/docs/worker.md`): la migración registra la programación y el worker la ejecuta.
 
 ## Mailpit (solo desarrollo)
 `compose/dev.yml` incluye Mailpit (`axllent/mailpit`, tag fijo): SMTP en `127.0.0.1:1025` (`SMTP_URL=smtp://127.0.0.1:1025`) y bandeja web en `http://localhost:8025`. No entrega nada fuera de la máquina. En staging y producción `SMTP_URL` apunta al proveedor real (aún por decidir, pregunta N3); vacío = sin envío.
