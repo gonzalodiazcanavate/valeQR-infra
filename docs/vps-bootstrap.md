@@ -36,7 +36,7 @@ Descifrar `compose/.env` (ver `secrets.md`) y `docker login ghcr.io` con un toke
 Copiar `compose/edge/env.example` a `compose/edge/.env` (dominios) y `compose/prod.env.example` a `compose/.env`. `scripts/deploy.sh <tag>`; después la web con `scripts/web-release.sh` desde la máquina del operador ([deploy.md](deploy.md#web)). Comprobar `https://api.<dominio>/readyz` y `https://app.<dominio>/v1/app-config`. Staging: [staging.md](staging.md).
 
 ## 5. Tareas periódicas
-Cron de `scripts/backup.sh` (`backups.md`), prueba de restauración trimestral, `docker image prune` mensual, revisión de actualizaciones del sistema.
+Cron de `scripts/backup.sh` y de `scripts/pgbackrest.sh` (activación del WAL continuo: `backups.md`), prueba de restauración trimestral, `docker image prune` mensual, revisión de actualizaciones del sistema.
 
 ## 6. DNS
 A/AAAA de `app`, `api`, `staging`, `api.staging` (y `status`), CAA, y SPF/DKIM/DMARC del dominio de correo.

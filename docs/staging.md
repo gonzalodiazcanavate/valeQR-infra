@@ -16,7 +16,7 @@ Entorno para probar lo fusionado en `v‹ver›/snapshot` antes de producción. 
 - Límites de memoria: postgres 384 MB, api 256 MB, worker 256 MB. En reposo, en local, cada API usa unos 55 MB.
 - Las respuestas de staging llevan `X-Robots-Tag: noindex`.
 - `SMTP_URL` vacío: no envía correos. Para probar invitaciones o recuperación de contraseña hace falta un buzón de pruebas del proveedor (N3); nunca direcciones reales de clientes.
-- Los datos de staging son desechables: `backup.sh` solo copia producción. No cargar datos personales reales.
+- Los datos de staging son desechables: `backup.sh` solo copia producción y no archiva WAL (lo fuerza el override). No cargar datos personales reales.
 
 ## Primera puesta en marcha (operador, en este orden)
 Requisitos: VPS preparado ([vps-bootstrap.md](vps-bootstrap.md)) y dominio registrado.

@@ -6,9 +6,10 @@
 | Archivo | Para qué |
 |---|---|
 | `compose/dev.yml` | PostgreSQL 17 local con los roles reales y Mailpit: `docker compose -f compose/dev.yml up -d --wait` |
-| `compose/docker-compose.yml` | Producción: `postgres`, `migrate` (perfil `tools`), `api`, `worker` |
+| `compose/docker-compose.yml` | Producción: `postgres`, `migrate` (perfil `tools`), `api`, `worker`; `s3-relay` y `s3-egress` (perfil `pgbackrest`, solo con `PG_ARCHIVE_MODE=on`) |
 | `compose/staging/` | `override.yml` sobre el anterior y plantilla de variables ([staging.md](staging.md)) |
 | `compose/edge/` | `caddy`, proxy público común a producción y staging, y sus variables (dominios, carpetas web) |
+| `compose/postgres/` | Imagen de PostgreSQL con pgBackRest y socat, para el archivado WAL ([backups.md](backups.md#wal-continuo-y-pitr-pgbackrest)) |
 | `compose/initdb/01-roles.sh` | Crea roles y base `autoqr` en la primera inicialización del volumen |
 | `compose/prod.env.example` | Variables de producción (`compose/.env` real, no versionado) |
 | `caddy/Caddyfile` | TLS automático, CSP/HSTS, SPA, proxy de `/v1` y del dominio de la API, ambos entornos |
@@ -39,6 +40,7 @@ Las contraseñas solo se aplican al crear el volumen; cambiarlas después requie
 
 ## Redes y límites
 - `db` (`internal: true`): PostgreSQL, API, worker y migraciones. Sin salida a internet.
+- `relay` (interna) y `backup`: solo para los relés de copias. PostgreSQL llega al S3 por ellos sin salir de `db`.
 - `edge`: API y worker (salida para email y push).
 - `autoqr-proxy-prod` / `autoqr-proxy-staging` (externas, las crean los scripts): Caddy y la API de cada entorno.
 - Solo Caddy publica puertos (80, 443 TCP/UDP). Límites de memoria: postgres 1 GB, api 512 MB, worker 384 MB, caddy 256 MB (VPS de 4 GB).

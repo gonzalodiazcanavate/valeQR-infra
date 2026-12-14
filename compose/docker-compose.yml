@@ -2,11 +2,46 @@
 # compose/staging/override.yml. El proxy público (Caddy) es un proyecto aparte: compose/edge/. Despliegue: scripts/deploy.sh
 name: autoqr
 
+# Ajustes de pgBackRest, comunes a `postgres` (archiva el WAL y restaura). Vacíos mientras no se active.
+x-pgbackrest: &pgbackrest
+  PGBACKREST_STANZA: autoqr
+  PGBACKREST_PG1_PATH: /var/lib/postgresql/data
+  PGBACKREST_REPO1_TYPE: s3
+  PGBACKREST_REPO1_PATH: ${PGBACKREST_REPO_PATH:-/autoqr}
+  PGBACKREST_REPO1_S3_ENDPOINT: ${PGBACKREST_S3_ENDPOINT:-}
+  PGBACKREST_REPO1_S3_REGION: ${PGBACKREST_S3_REGION:-}
+  PGBACKREST_REPO1_S3_BUCKET: ${PGBACKREST_S3_BUCKET:-}
+  PGBACKREST_REPO1_S3_KEY: ${PGBACKREST_S3_KEY:-}
+  PGBACKREST_REPO1_S3_KEY_SECRET: ${PGBACKREST_S3_KEY_SECRET:-}
+  PGBACKREST_REPO1_S3_URI_STYLE: ${PGBACKREST_S3_URI_STYLE:-host}
+  PGBACKREST_REPO1_STORAGE_PORT: ${PGBACKREST_S3_PORT:-443}
+  PGBACKREST_REPO1_CIPHER_TYPE: aes-256-cbc
+  PGBACKREST_REPO1_CIPHER_PASS: ${PGBACKREST_CIPHER_PASS:-}
+  PGBACKREST_REPO1_RETENTION_FULL_TYPE: time
+  PGBACKREST_REPO1_RETENTION_FULL: ${PGBACKREST_RETENTION_DAYS:-14}
+  PGBACKREST_COMPRESS_TYPE: zst
+  PGBACKREST_REPO1_BUNDLE: 'y'
+  PGBACKREST_START_FAST: 'y'
+  PGBACKREST_LOG_LEVEL_FILE: 'off'
+
 services:
   postgres:
-    image: postgres:17-alpine
+    image: valeqr-postgres:17-pgbackrest
+    build: ./postgres
+    pull_policy: never
     restart: unless-stopped
+    # Archivado WAL (PITR): apagado salvo PG_ARCHIVE_MODE=on en .env. archive_timeout fija el RPO máximo
+    # con poca actividad (300 s + subida, por debajo de los 15 min de RNF-DUR-01).
+    command:
+      - postgres
+      - -c
+      - archive_mode=${PG_ARCHIVE_MODE:-off}
+      - -c
+      - archive_command=pgbackrest archive-push %p
+      - -c
+      - archive_timeout=300
     environment:
+      <<: *pgbackrest
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       AUTOQR_OWNER_PASSWORD: ${AUTOQR_OWNER_PASSWORD:?}
       AUTOQR_APP_PASSWORD: ${AUTOQR_APP_PASSWORD:?}
@@ -21,6 +56,36 @@ services:
     networks: [db]
     mem_limit: 1g
     security_opt: ['no-new-privileges:true']
+
+  # Única salida de PostgreSQL hacia fuera, en dos relés TCP (TLS extremo a extremo: no ven los datos).
+  # `s3-relay` responde en la red `db` al nombre del endpoint S3 y pasa la conexión a `s3-egress`, que no está
+  # en `db`, resuelve el nombre real y sale a internet. Solo arrancan con PG_ARCHIVE_MODE=on.
+  s3-relay:
+    <<: &relay
+      image: valeqr-postgres:17-pgbackrest
+      pull_policy: never
+      profiles: ['pgbackrest']
+      restart: unless-stopped
+      entrypoint: ['socat']
+      user: postgres
+      mem_limit: 64m
+      read_only: true
+      cap_drop: [ALL]
+      security_opt: ['no-new-privileges:true']
+    command: ['TCP-LISTEN:${PGBACKREST_S3_PORT:-443},fork,reuseaddr', 'TCP:s3-egress:8443']
+    depends_on: [s3-egress]
+    networks:
+      db:
+        aliases:
+          # Los dos nombres que puede pedir pgBackRest (URI_STYLE `path` y `host`).
+          - ${PGBACKREST_S3_ENDPOINT:-s3.sin-configurar.invalid}
+          - ${PGBACKREST_S3_BUCKET:-bucket}.${PGBACKREST_S3_ENDPOINT:-s3.sin-configurar.invalid}
+      relay: {}
+
+  s3-egress:
+    <<: *relay
+    command: ['TCP-LISTEN:8443,fork,reuseaddr', 'TCP:${PGBACKREST_S3_ENDPOINT:-s3.sin-configurar.invalid}:${PGBACKREST_S3_PORT:-443}']
+    networks: [relay, backup]
 
   # Ejecución puntual antes de cada despliegue: docker compose run --rm migrate
   migrate:
@@ -99,6 +164,11 @@ networks:
     internal: true
   # Salida a internet de la API y el worker (email y push).
   edge: {}
+  # Entre los dos relés de copias, sin salida.
+  relay:
+    internal: true
+  # Salida a internet solo de `s3-egress`.
+  backup: {}
   # Compartida solo con Caddy (compose/edge). La crea scripts/deploy.sh.
   proxy:
     name: autoqr-proxy-prod
