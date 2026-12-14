@@ -40,9 +40,12 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgres://autoqr_app_login:${AUTOQR_APP_PASSWORD}@postgres:5432/autoqr
       TRUST_PROXY: 'true'
+      # Obligatorias en producción (la API y el worker no arrancan sin ellas). Ver docs/secrets.md.
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?}
+      QR_SIGNING_KEYS: ${QR_SIGNING_KEYS:?}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       MIN_APP_VERSION: ${MIN_APP_VERSION:-0.0.0}
-      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:?}
     depends_on:
       postgres:
         condition: service_healthy
@@ -64,9 +67,11 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgres://autoqr_app_login:${AUTOQR_APP_PASSWORD}@postgres:5432/autoqr
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?}
+      QR_SIGNING_KEYS: ${QR_SIGNING_KEYS:?}
       SMTP_URL: ${SMTP_URL:-}
-      EMAIL_FROM: ${EMAIL_FROM:-}
-      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-}
+      EMAIL_FROM: ${EMAIL_FROM:?}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:?}
     # La imagen trae un HEALTHCHECK HTTP de la API; el worker no escucha en ningún puerto.
     healthcheck:
       disable: true
