@@ -17,6 +17,7 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 - Servicio worker y Mailpit para desarrollo (T12).
 
 ### Cambiado
+- `docs/stack.md`: las tareas periódicas (caducidad de tickets) las programa pg-boss en el worker; no se necesita cron en el host (T49).
 - Documentación (`docs/deploy.md`, `docs/stack.md`, `AGENTS.md`, agente devops) sin referencias a una CI inexistente: las validaciones se hacen en local y se documenta que ningún workflow publica ya la imagen de la API (se construye y sube a mano antes de desplegar).
 - Secreto `CONTRACT_DEPLOY_KEY` documentado como innecesario y plantillas/agentes sin referencias a `valeQR-contract` (retirado, ADR-017 de `valeQR-docs`).
 - `deploy.sh` descarga y reinicia también el worker y lo comprueba tras el despliegue; variables `SMTP_URL`, `EMAIL_FROM` y `APP_PUBLIC_URL` en los `*.env.example` (T12).
