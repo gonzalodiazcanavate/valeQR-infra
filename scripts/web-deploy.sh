@@ -24,6 +24,7 @@ ln -sfn "releases/$name" "$WEB_ROOT/current.tmp"
 mv -Tf "$WEB_ROOT/current.tmp" "$WEB_ROOT/current"
 echo ">> Web desplegada: $release"
 
-# Conserva solo las últimas KEEP versiones.
+# Conserva las últimas KEEP versiones según el nombre (fecha de despliegue): la fecha del directorio es la del
+# build, y redesplegar un paquete antiguo borraría la versión recién activada.
 # shellcheck disable=SC2012
-ls -1dt "$WEB_ROOT"/releases/* | tail -n +"$((KEEP + 1))" | xargs -r rm -rf
+ls -1d "$WEB_ROOT"/releases/* | sort -r | tail -n +"$((KEEP + 1))" | xargs -r rm -rf

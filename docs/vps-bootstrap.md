@@ -33,7 +33,7 @@ Es un único checkout para producción y staging (staging usa la infraestructura
 Descifrar `compose/.env` (ver `secrets.md`) y `docker login ghcr.io` con un token `read:packages`.
 
 ## 4. Primer arranque
-Copiar `compose/edge/env.example` a `compose/edge/.env` (dominios) y `compose/prod.env.example` a `compose/.env`. `scripts/deploy.sh <tag>`; después `scripts/web-deploy.sh` con el build de la web (sin `VITE_API_URL`). Comprobar `https://api.<dominio>/readyz` y `https://app.<dominio>/v1/app-config`. Staging: [staging.md](staging.md).
+Copiar `compose/edge/env.example` a `compose/edge/.env` (dominios) y `compose/prod.env.example` a `compose/.env`. `scripts/deploy.sh <tag>`; después la web con `scripts/web-release.sh` desde la máquina del operador ([deploy.md](deploy.md#web)). Comprobar `https://api.<dominio>/readyz` y `https://app.<dominio>/v1/app-config`. Staging: [staging.md](staging.md).
 
 ## 5. Tareas periódicas
 Cron de `scripts/backup.sh` (`backups.md`), prueba de restauración trimestral, `docker image prune` mensual, revisión de actualizaciones del sistema.

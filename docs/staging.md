@@ -38,11 +38,10 @@ Requisitos: VPS preparado ([vps-bootstrap.md](vps-bootstrap.md)) y dominio regis
    scripts/deploy.sh <tag> staging
    ```
    Cifrar después el `.env` en `secrets/staging.env.enc` ([secrets.md](secrets.md)).
-4. **Web** (en la máquina del operador; el build va **sin** `VITE_API_URL`):
+4. **Web** (en la máquina del operador, desde `valeQR-infra`; detalle en [deploy.md](deploy.md#web)):
    ```bash
-   cd valeQR-app && git checkout v0.1.0/snapshot && git pull --ff-only && VITE_API_URL= pnpm build
-   tar -czf dist.tar.gz -C dist .
-   scp dist.tar.gz <vps>:/tmp/ && ssh <vps> 'cd /opt/valeQR-infra && scripts/web-deploy.sh /tmp/dist.tar.gz staging'
+   scripts/web-release.sh build staging v0.1.0/snapshot dist.tar.gz
+   scripts/web-release.sh send staging dist.tar.gz <usuario>@<vps>
    ```
 5. **Primer administrador de plataforma** (en el VPS; la contraseña, por entorno y sin dejarla en el historial):
    ```bash
@@ -57,7 +56,8 @@ Requisitos: VPS preparado ([vps-bootstrap.md](vps-bootstrap.md)) y dominio regis
 
 ## Día a día
 - **Desplegar una versión nueva**: paso 2 y después el workflow *Deploy API (staging)* con el tag, o `git pull --ff-only && scripts/deploy.sh <tag> staging` en el VPS.
-- **Rollback**: `scripts/rollback.sh staging`.
+- **Web nueva**: paso 4, o el workflow *Deploy Web* ([deploy.md](deploy.md#web)). Fusionar en `snapshot` no la despliega.
+- **Rollback** de la API: `scripts/rollback.sh staging`.
 - **Logs**: `docker compose -p autoqr-staging logs -f api worker`.
 - **Vaciarlo** (borra su BD): `docker compose -p autoqr-staging down -v`. Comprobar dos veces el `-p`: con `autoqr` se borraría producción.
 

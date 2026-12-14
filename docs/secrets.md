@@ -17,6 +17,7 @@ Nada secreto en claro en git, CI ni logs. Cifrado con **sops + age**; cada secre
 | `compose/staging/.env` | Cifrado en `secrets/staging.env.enc`; claves y contraseñas **distintas** de las de producción |
 | `compose/edge/.env` | No es secreto (dominios y carpetas); no se versiona |
 | `DEPLOY_*` | Secretos de los environments `production` y `staging` de este repo |
+| `APP_DEPLOY_KEY` | Secreto del repositorio `valeQR-infra`: deploy key de solo lectura de `valeQR-app`, para `deploy-web.yml` |
 
 La plantilla de `secrets/prod.env.enc` es `compose/prod.env.example`: se rellena como `compose/.env` y se cifra entero. La de `secrets/staging.env.enc` es `compose/staging/env.example`. Producción y staging usan claves distintas; en los comandos de abajo, para staging cambiar las rutas (`compose/staging/.env`, `secrets/staging.env.enc`) y, al levantar contenedores, usar los ficheros y el `-p autoqr-staging` de [staging.md](staging.md) (el tag está en `.deploy/staging/deployed_tag`).
 
