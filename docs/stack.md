@@ -6,10 +6,12 @@
 | Archivo | Para qué |
 |---|---|
 | `compose/dev.yml` | PostgreSQL 17 local con los roles reales y Mailpit: `docker compose -f compose/dev.yml up -d --wait` |
-| `compose/docker-compose.yml` | Producción: `postgres`, `migrate` (perfil `tools`), `api`, `worker`, `caddy` |
+| `compose/docker-compose.yml` | Producción: `postgres`, `migrate` (perfil `tools`), `api`, `worker` |
+| `compose/staging/` | `override.yml` sobre el anterior y plantilla de variables ([staging.md](staging.md)) |
+| `compose/edge/` | `caddy`, proxy público común a producción y staging, y sus variables (dominios, carpetas web) |
 | `compose/initdb/01-roles.sh` | Crea roles y base `autoqr` en la primera inicialización del volumen |
-| `compose/prod.env.example` | Variables necesarias (`compose/.env` real, no versionado) |
-| `caddy/Caddyfile` | TLS automático, CSP/HSTS, SPA, proxy a la API |
+| `compose/prod.env.example` | Variables de producción (`compose/.env` real, no versionado) |
+| `caddy/Caddyfile` | TLS automático, CSP/HSTS, SPA, proxy de `/v1` y del dominio de la API, ambos entornos |
 
 ## Worker (pg-boss)
 - Servicio `worker`: misma imagen que `api` (`API_TAG`), comando `node dist/worker.js`, sin puertos. Usa `DATABASE_URL` (rol `autoqr_app_login`), las claves `MFA_ENCRYPTION_KEY` y `QR_SIGNING_KEYS` (como la API) y las variables de email `SMTP_URL`, `EMAIL_FROM`, `APP_PUBLIC_URL`.
@@ -36,20 +38,25 @@
 Las contraseñas solo se aplican al crear el volumen; cambiarlas después requiere `ALTER ROLE`.
 
 ## Redes y límites
-- `db` (`internal: true`): PostgreSQL, API y migraciones. Sin salida a internet.
-- `edge`: Caddy y API (la API necesita salida para email y push).
+- `db` (`internal: true`): PostgreSQL, API, worker y migraciones. Sin salida a internet.
+- `edge`: API y worker (salida para email y push).
+- `autoqr-proxy-prod` / `autoqr-proxy-staging` (externas, las crean los scripts): Caddy y la API de cada entorno.
 - Solo Caddy publica puertos (80, 443 TCP/UDP). Límites de memoria: postgres 1 GB, api 512 MB, worker 384 MB, caddy 256 MB (VPS de 4 GB).
 - API: `read_only`, `tmpfs /tmp`, `cap_drop: ALL`, `no-new-privileges`.
 
 ## Caddy
-- Dominios por `APP_DOMAIN` y `API_DOMAIN`. La SPA se sirve desde `${WEB_ROOT}/current` (symlink atómico, ver `deploy.md`).
-- CSP estricta (`default-src 'self'`, `connect-src` solo la API), HSTS, `Permissions-Policy` con cámara solo propia. `index.html` sin caché; `/assets/*` inmutables.
+- Proyecto Compose propio (`compose/edge/`, `scripts/edge.sh`). Dominios por `APP_DOMAIN`, `API_DOMAIN`, `STAGING_APP_DOMAIN` y `STAGING_API_DOMAIN`; el que falte deja ese sitio inactivo.
+- **La web llama a la API en su propio dominio**: `APP_DOMAIN/v1/*` va a la API (como el proxy de Vite en desarrollo) y el resto es la SPA. Así no hace falta CORS y la web puede leer la cookie CSRF. Por eso el build de la web va sin `VITE_API_URL`.
+- `API_DOMAIN` sigue publicado para la app móvil (Bearer) y la monitorización. La app móvil necesitará `CORS_ORIGINS` en el `.env` del entorno (vacía = sin CORS).
+- IP del cliente: Caddy descarta el `X-Forwarded-For` que envíe el cliente y pone la real; la API confía en ella (`TRUST_PROXY`) para el límite por IP y la auditoría. No configurar `trusted_proxies` ni poner otro proxy delante sin revisar esto.
+- La SPA se sirve desde `<carpeta>/current` (enlace **relativo** a `releases/…`, ver `deploy.md`).
+- CSP estricta (`default-src 'self'`, `connect-src 'self'`), HSTS, `Permissions-Policy` con cámara solo propia. `index.html` (también en rutas internas) se revalida siempre; `/assets/*` inmutables.
 - `/.well-known/apple-app-site-association` con `Content-Type: application/json`. `assetlinks.json` y el AASA los aporta la SPA (`public/.well-known/`, pendiente en `valeQR-app`).
-- CORS lo gestiona la API (`CORS_ORIGINS`, implementado en `valeQR-api`); Caddy no lo toca.
+- Se monta la carpeta `caddy/` entera: `scripts/edge.sh` recarga sin cortes tras un `git pull`.
 
 ## Validación
-Sin CI: se ejecutan en local `node scripts/docs-check.mjs`, `docker compose -f compose/docker-compose.yml config -q` (con un `compose/.env` de prueba con todas las variables rellenas) y `docker compose -f compose/dev.yml config -q`, `caddy validate` y `shellcheck scripts/*.sh` (estos dos, con contenedores si no están instalados).
+Sin CI: se ejecutan en local `node scripts/docs-check.mjs`, `docker compose ... config -q` de producción, staging y edge (con `.env` de prueba rellenos, fuera del repo), `docker compose -f compose/dev.yml config -q`, `caddy validate` y `shellcheck -x scripts/*.sh` (estos dos, con contenedores si no están instalados; `caddy validate` necesita los dominios: `docker run --rm --env-file compose/edge/env.example -v "$PWD/caddy:/etc/caddy:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile`) y `actionlint` si se toca un workflow.
 
 ## Decisiones y deuda
-- Staging compartiendo VPS aún no está definido (conflicto de puertos 80/443); se resolverá al elegir proveedor.
+- Staging comparte VPS y Caddy con producción: una caída del VPS o de Caddy afecta a ambos ([staging.md](staging.md)).
 - Proveedor de email real sin decidir (N3): hoy solo Mailpit en dev.

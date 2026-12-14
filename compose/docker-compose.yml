@@ -1,4 +1,5 @@
-# Producción de AutoQR en un VPS. Variables en .env (ver prod.env.example). Despliegue: scripts/deploy.sh
+# AutoQR en un VPS. Producción: variables en compose/.env (ver prod.env.example). Staging: este mismo fichero más
+# compose/staging/override.yml. El proxy público (Caddy) es un proyecto aparte: compose/edge/. Despliegue: scripts/deploy.sh
 name: autoqr
 
 services:
@@ -46,10 +47,17 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       MIN_APP_VERSION: ${MIN_APP_VERSION:-0.0.0}
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:?}
+      # Solo para la app móvil (Capacitor): la web llama a /v1 en su propio dominio. Vacía = sin CORS.
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
     depends_on:
       postgres:
         condition: service_healthy
-    networks: [db, edge]
+    networks:
+      db: {}
+      edge: {}
+      # Por aquí entra Caddy. El alias identifica al entorno (staging lo sustituye por api-staging).
+      proxy:
+        aliases: [api-prod]
     mem_limit: 512m
     read_only: true
     tmpfs: [/tmp]
@@ -85,34 +93,16 @@ services:
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
 
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    environment:
-      APP_DOMAIN: ${APP_DOMAIN:?}
-      API_DOMAIN: ${API_DOMAIN:?}
-    ports:
-      - '80:80'
-      - '443:443'
-      - '443:443/udp'
-    volumes:
-      - ../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ${WEB_ROOT:-/srv/autoqr/web}:/srv/web:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on: [api]
-    networks: [edge]
-    mem_limit: 256m
-    security_opt: ['no-new-privileges:true']
-
 networks:
   # PostgreSQL solo en una red interna sin salida a internet.
   db:
     internal: true
-  # Caddy y la API (que necesita salida para email y push).
+  # Salida a internet de la API y el worker (email y push).
   edge: {}
+  # Compartida solo con Caddy (compose/edge). La crea scripts/deploy.sh.
+  proxy:
+    name: autoqr-proxy-prod
+    external: true
 
 volumes:
   pgdata:
-  caddy_data:
-  caddy_config:
