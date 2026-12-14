@@ -114,6 +114,9 @@ services:
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:?}
       # Solo para la app móvil (Capacitor): la web llama a /v1 en su propio dominio. Vacía = sin CORS.
       CORS_ORIGINS: ${CORS_ORIGINS:-}
+      # Errores a Sentry: la API aún no lo integra (docs/monitoring.md). Sin DSN, desactivado.
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
     depends_on:
       postgres:
         condition: service_healthy
@@ -145,6 +148,8 @@ services:
       SMTP_URL: ${SMTP_URL:-}
       EMAIL_FROM: ${EMAIL_FROM:?}
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:?}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
     # La imagen trae un HEALTHCHECK HTTP de la API; el worker no escucha en ningún puerto.
     healthcheck:
       disable: true

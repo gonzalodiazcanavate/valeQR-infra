@@ -38,7 +38,7 @@ scripts/web-release.sh send  staging dist.tar.gz <usuario>@<vps>   # REMOTE_DIR:
 ### Workflow `deploy-web.yml`
 `workflow_dispatch` con `target` (`staging` o `prod`) y `ref`. El job `build` llama a `web-release.sh build` y guarda `dist.tar.gz` como artefacto (14 días); el job `deploy`, sobre el *environment* `staging` o `production`, lo envía con `web-release.sh send`. El build ejecuta código de dependencias, por eso va en un job sin la clave SSH del VPS.
 
-**Configurar en GitHub** (además de los `DEPLOY_*` de cada environment):
+**Configurar en GitHub** (además de los `DEPLOY_*` de cada environment; la variable opcional `VITE_SENTRY_DSN` se describe en [monitoring.md](monitoring.md#sentry)):
 - Secreto de repositorio `APP_DEPLOY_KEY` en `valeQR-infra`: clave privada de una *deploy key* **de solo lectura** de `valeQR-app`.
 - Reviewers obligatorios en `production` (la aprobación previa). Comprobar que el plan de GitHub los permite en repositorios privados; si no, producción queda sin aprobación y conviene desplegarla solo con el script.
 
