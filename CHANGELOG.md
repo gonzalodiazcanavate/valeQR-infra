@@ -8,6 +8,7 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 - CI de GitHub Actions eliminada hasta que el proyecto esté más avanzado (`.github/workflows/ci.yml`).
 
 ### Corregido
+- Runbooks: el VPS debe clonar `v‹ver›/release`; `main` aún no tiene la infraestructura de staging (T70).
 - La web no podía llamar a la API (D68): Caddy sirve `/v1` en el dominio de la web (mismo origen, sin CORS y con la cookie CSRF legible); la CSP queda en `connect-src 'self'` (T70).
 - `web-deploy.sh` creaba el enlace `current` con ruta absoluta del host, roto dentro del contenedor de Caddy (la web habría dado 404) (T70).
 - `index.html` servido en rutas internas de la SPA ya se revalida (`Cache-Control: no-cache`) (T70).
