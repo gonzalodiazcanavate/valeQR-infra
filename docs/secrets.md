@@ -14,9 +14,11 @@ Nada secreto en claro en git, CI ni logs. Cifrado con **sops + age**; cada secre
 | `QR_SIGNING_KEYS` (firma de los QR, con `kid`) | En `compose/.env` / `secrets/prod.env.enc`; la reciben `api` y `worker`. Rotables con solape (ver abajo) |
 | `MFA_ENCRYPTION_KEY` (cifra el secreto TOTP) | En `compose/.env` / `secrets/prod.env.enc`; la reciben `api` y `worker`. Admite una sola clave: cambiarla invalida los MFA dados de alta |
 | ~~`CONTRACT_DEPLOY_KEY`~~ | **Ya no hace falta**: `valeQR-contract` está retirado y `api`/`app` llevan sus esquemas en `src/contract/` (ADR-017 de `valeQR-docs`). Si existe, borrar el secreto en `valeQR-api` y `valeQR-app` y la deploy key en `valeQR-contract` |
-| `DEPLOY_*` | Secretos del environment `production` de este repo |
+| `compose/staging/.env` | Cifrado en `secrets/staging.env.enc`; claves y contraseñas **distintas** de las de producción |
+| `compose/edge/.env` | No es secreto (dominios y carpetas); no se versiona |
+| `DEPLOY_*` | Secretos de los environments `production` y `staging` de este repo |
 
-La plantilla de `secrets/prod.env.enc` es `compose/prod.env.example`: se rellena como `compose/.env` y se cifra entero. Producción y staging usan claves distintas.
+La plantilla de `secrets/prod.env.enc` es `compose/prod.env.example`: se rellena como `compose/.env` y se cifra entero. La de `secrets/staging.env.enc` es `compose/staging/env.example`. Producción y staging usan claves distintas; en los comandos de abajo, para staging cambiar las rutas (`compose/staging/.env`, `secrets/staging.env.enc`) y, al levantar contenedores, usar los ficheros y el `-p autoqr-staging` de [staging.md](staging.md) (el tag está en `.deploy/staging/deployed_tag`).
 
 ## Uso
 ```bash
@@ -29,7 +31,7 @@ sops --input-type dotenv --output-type dotenv secrets/prod.env.enc          # ed
 Las opciones `--input-type`/`--output-type` son necesarias porque la extensión `.enc` no indica el formato, y `--filename-override` porque la regla de `.sops.yaml` se aplica a la ruta del fichero cifrado.
 
 `docker compose config` **sin `-q`** imprime los secretos en claro: no usarlo en logs ni CI.
-`.gitignore` excluye `compose/.env` y `*.key`.
+`.gitignore` excluye `compose/.env`, `compose/staging/.env`, `compose/edge/.env` y `*.key`.
 
 ## Rotación
 Contraseñas de BD: `ALTER ROLE` + actualizar `.env` + redeploy. Claves age: generar nueva, re-cifrar (`sops updatekeys`), retirar la antigua. Deploy keys: crear nueva, actualizar el secreto, borrar la antigua.

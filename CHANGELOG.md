@@ -8,12 +8,16 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 - CI de GitHub Actions eliminada hasta que el proyecto esté más avanzado (`.github/workflows/ci.yml`).
 
 ### Corregido
+- La web no podía llamar a la API (D68): Caddy sirve `/v1` en el dominio de la web (mismo origen, sin CORS y con la cookie CSRF legible); la CSP queda en `connect-src 'self'` (T70).
+- `web-deploy.sh` creaba el enlace `current` con ruta absoluta del host, roto dentro del contenedor de Caddy (la web habría dado 404) (T70).
+- `index.html` servido en rutas internas de la SPA ya se revalida (`Cache-Control: no-cache`) (T70).
 - `docker-compose.yml` pasa `MFA_ENCRYPTION_KEY` a `api` y `worker`: sin ella no arrancaban en producción. Exige además `APP_PUBLIC_URL` y `EMAIL_FROM`, que vacías también impedían arrancar (T56).
 - Ejemplos de entorno: las contraseñas de BD se generan en hexadecimal (un `/` de base64 rompe `DATABASE_URL`) y `EMAIL_FROM` va entre comillas (sin ellas, `backup.sh` fallaba al cargar `compose/.env`) (T56).
 - `docs/secrets.md`: comandos de sops corregidos para cifrar y descifrar `secrets/prod.env.enc` (T56).
 - `docs/stack.md` ya no dice que CORS esté pendiente (lo implementa la API con `CORS_ORIGINS`); `docs/deploy.md` ya no cita `ci.yml` ni una validación de CI en `snapshot`.
 
 ### Añadido
+- Entorno staging preparado (sin desplegar): stack separado en el mismo VPS (`compose/staging/`), `deploy.sh`, `rollback.sh` y `web-deploy.sh` con entorno `staging`, workflow manual `deploy-staging.yml` y runbook `docs/staging.md` (T70).
 - Gestión y rotación de claves de firma de QR: `QR_SIGNING_KEYS` en Compose y ejemplos de entorno, y runbook de rotación en `docs/secrets.md` (T56).
 - Infraestructura inicial: Compose (dev y producción), Caddy, scripts de despliegue/rollback, backups cifrados con age y runbooks.
 - Variables de entorno de ejemplo para desarrollo, staging y producción.
@@ -21,6 +25,7 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 - Servicio worker y Mailpit para desarrollo (T12).
 
 ### Cambiado
+- Caddy pasa a un proyecto Compose propio (`compose/edge/`, `scripts/edge.sh`), común a producción y staging; los dominios y `WEB_ROOT` van en `compose/edge/.env`. `deploy.sh` recarga su configuración y comprueba `/v1` a través de él. Compose pasa `CORS_ORIGINS` (opcional) a la API (T70).
 - `docs/stack.md`: las tareas periódicas (caducidad de tickets) las programa pg-boss en el worker; no se necesita cron en el host (T49).
 - Documentación (`docs/deploy.md`, `docs/stack.md`, `AGENTS.md`, agente devops) sin referencias a una CI inexistente: las validaciones se hacen en local y se documenta que ningún workflow publica ya la imagen de la API (se construye y sube a mano antes de desplegar).
 - Secreto `CONTRACT_DEPLOY_KEY` documentado como innecesario y plantillas/agentes sin referencias a `valeQR-contract` (retirado, ADR-017 de `valeQR-docs`).

@@ -1,4 +1,6 @@
 compose/.env
+compose/staging/.env
+compose/edge/.env
 *.key
 keys.txt
 .deploy/

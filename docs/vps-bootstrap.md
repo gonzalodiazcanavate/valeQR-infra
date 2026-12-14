@@ -25,15 +25,17 @@ Restringe el 22 por IP si es posible. Ojo: Docker publica puertos saltándose `u
 ```bash
 curl -fsSL https://get.docker.com | sh && usermod -aG docker deploy
 git clone git@github.com:gonzalodiazcanavate/valeQR-infra.git /opt/valeQR-infra   # con deploy key de solo lectura
-mkdir -p /srv/autoqr/web/releases /srv/autoqr/backups
+mkdir -p /srv/autoqr/web/releases /srv/autoqr/backups /srv/autoqr-staging/web/releases
 ```
 Descifrar `compose/.env` (ver `secrets.md`) y `docker login ghcr.io` con un token `read:packages`.
 
 ## 4. Primer arranque
-`scripts/deploy.sh <tag>`; después `scripts/web-deploy.sh` con el build de la web. Comprobar `https://api.<dominio>/readyz`.
+Copiar `compose/edge/env.example` a `compose/edge/.env` (dominios) y `compose/prod.env.example` a `compose/.env`. `scripts/deploy.sh <tag>`; después `scripts/web-deploy.sh` con el build de la web (sin `VITE_API_URL`). Comprobar `https://api.<dominio>/readyz` y `https://app.<dominio>/v1/app-config`. Staging: [staging.md](staging.md).
 
 ## 5. Tareas periódicas
 Cron de `scripts/backup.sh` (`backups.md`), prueba de restauración trimestral, `docker image prune` mensual, revisión de actualizaciones del sistema.
 
 ## 6. DNS
-A/AAAA de `app`, `api` (y `status`), CAA, y SPF/DKIM/DMARC del dominio de correo.
+A/AAAA de `app`, `api`, `staging`, `api.staging` (y `status`), CAA, y SPF/DKIM/DMARC del dominio de correo.
+
+**AAAA**: publicarlo solo si las redes de Docker tienen IPv6 activado. Sin él, las conexiones IPv6 llegan a Caddy con la IP de la pasarela de Docker: todos esos clientes compartirían el límite de peticiones y la auditoría registraría esa IP.
