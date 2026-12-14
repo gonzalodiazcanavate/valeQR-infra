@@ -45,6 +45,8 @@ jobs:
           APP_DIR: app
           TARGET: ${{ inputs.target }}
           REF: ${{ inputs.ref }}
+          # Variable (no secreto: acaba en el JavaScript público) del repositorio. Sin definir = sin Sentry.
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
         run: scripts/web-release.sh build "$TARGET" "$REF" dist.tar.gz
       - uses: actions/upload-artifact@v4
         with:

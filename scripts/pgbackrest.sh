@@ -11,14 +11,13 @@ cd "$(dirname "$0")/.."
 . scripts/env.sh
 select_env prod
 
-var() { grep "^$1=" "$ENV_FILE" | tail -1 | cut -d= -f2- | sed "s/^['\"]//; s/['\"]$//" || true; }
 die() { echo "!! $1" >&2; exit 1; }
 [ -f "$ENV_FILE" ] || die "Falta $ENV_FILE"
-[ "$(var PG_ARCHIVE_MODE)" = on ] || die "El archivado está desactivado (PG_ARCHIVE_MODE=on en $ENV_FILE)"
+[ "$(env_var PG_ARCHIVE_MODE)" = on ] || die "El archivado está desactivado (PG_ARCHIVE_MODE=on en $ENV_FILE)"
 for v in ENDPOINT REGION BUCKET KEY KEY_SECRET; do
-  [ -n "$(var "PGBACKREST_S3_$v")" ] || die "Falta PGBACKREST_S3_$v en $ENV_FILE"
+  [ -n "$(env_var "PGBACKREST_S3_$v")" ] || die "Falta PGBACKREST_S3_$v en $ENV_FILE"
 done
-[ -n "$(var PGBACKREST_CIPHER_PASS)" ] || die "Falta PGBACKREST_CIPHER_PASS en $ENV_FILE"
+[ -n "$(env_var PGBACKREST_CIPHER_PASS)" ] || die "Falta PGBACKREST_CIPHER_PASS en $ENV_FILE"
 
 pgbr() { "${COMPOSE[@]}" exec -T -u postgres postgres pgbackrest --log-level-console=info "$@"; }
 sql() { "${COMPOSE[@]}" exec -T postgres psql -U postgres -Atc "$1"; }
@@ -43,7 +42,7 @@ case "${1:-}" in
   check)
     # Fuerza un cambio de segmento y espera a verlo en el repositorio.
     pgbr check
-    url="$(var PGBACKREST_PING_URL)"
+    url="$(env_var PGBACKREST_PING_URL)"
     [ -z "$url" ] || curl -fsS -m 10 --retry 3 "$url" >/dev/null || true
     echo ">> OK: el WAL llega al repositorio"
     ;;
