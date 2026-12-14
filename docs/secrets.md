@@ -11,17 +11,70 @@ Nada secreto en claro en git, CI ni logs. Cifrado con **sops + age**; cada secre
 | `compose/.env` de producción | Cifrado en `secrets/prod.env.enc` (sops); se descifra en el VPS al desplegar |
 | Clave privada age del VPS (descifrar `.enc`) | Solo en el VPS (`~/.config/sops/age/keys.txt`) + copia del operador |
 | Clave privada age de **backups** | **Nunca** en el VPS; custodia del operador |
-| Claves de firma del QR (`kid`) | En `prod.env` cuando se implemente (rotables con solape) |
+| `QR_SIGNING_KEYS` (firma de los QR, con `kid`) | En `compose/.env` / `secrets/prod.env.enc`; la reciben `api` y `worker`. Rotables con solape (ver abajo) |
+| `MFA_ENCRYPTION_KEY` (cifra el secreto TOTP) | En `compose/.env` / `secrets/prod.env.enc`; la reciben `api` y `worker`. Admite una sola clave: cambiarla invalida los MFA dados de alta |
 | ~~`CONTRACT_DEPLOY_KEY`~~ | **Ya no hace falta**: `valeQR-contract` está retirado y `api`/`app` llevan sus esquemas en `src/contract/` (ADR-017 de `valeQR-docs`). Si existe, borrar el secreto en `valeQR-api` y `valeQR-app` y la deploy key en `valeQR-contract` |
 | `DEPLOY_*` | Secretos del environment `production` de este repo |
+
+La plantilla de `secrets/prod.env.enc` es `compose/prod.env.example`: se rellena como `compose/.env` y se cifra entero. Producción y staging usan claves distintas.
 
 ## Uso
 ```bash
 cp .sops.yaml.example .sops.yaml                # sustituir por la clave pública age real
-sops --encrypt compose/.env > secrets/prod.env.enc
-sops --decrypt secrets/prod.env.enc > compose/.env && chmod 600 compose/.env
+mkdir -p secrets
+sops --encrypt --filename-override secrets/prod.env.enc --input-type dotenv --output-type dotenv compose/.env > secrets/prod.env.enc
+sops --input-type dotenv --output-type dotenv secrets/prod.env.enc          # editar en el sitio
+(umask 077; sops --decrypt --input-type dotenv --output-type dotenv secrets/prod.env.enc > compose/.env)
 ```
+Las opciones `--input-type`/`--output-type` son necesarias porque la extensión `.enc` no indica el formato, y `--filename-override` porque la regla de `.sops.yaml` se aplica a la ruta del fichero cifrado.
+
+`docker compose config` **sin `-q`** imprime los secretos en claro: no usarlo en logs ni CI.
 `.gitignore` excluye `compose/.env` y `*.key`.
 
 ## Rotación
 Contraseñas de BD: `ALTER ROLE` + actualizar `.env` + redeploy. Claves age: generar nueva, re-cifrar (`sops updatekeys`), retirar la antigua. Deploy keys: crear nueva, actualizar el secreto, borrar la antigua.
+
+## Rotación de las claves de firma de QR
+
+`QR_SIGNING_KEYS=kid:base64,kid:base64,...`: la **primera firma**, **todas verifican**. El `kid` viaja dentro de cada QR. Detalle del formato en `valeQR-api/docs/qr.md`.
+
+Cuándo: de forma periódica (se sugiere una vez al año) y siempre que se sospeche una filtración.
+
+### 1. Añadir la clave nueva (sin invalidar nada)
+1. En la máquina del operador, generar la clave con `openssl rand -base64 32` (base64 estándar; base64url se rechaza) y elegir un `kid` nuevo, p. ej. `202701`. **No reutilizar nunca un `kid` retirado.**
+2. Editar `secrets/prod.env.enc` (comando «editar en el sitio») y ponerla **al principio**: `QR_SIGNING_KEYS=202701:‹nueva›,‹kid anterior›:‹anterior›`.
+3. Versionar el `.enc` y anotar la fecha de la rotación (hace falta para retirar la antigua).
+4. Desplegar (abajo).
+
+No deshacer una rotación borrando la clave nueva, porque invalidaría lo firmado desde entonces: cambiar el orden de la lista para que firme otra.
+
+### 2. Desplegar el cambio (en el VPS, raíz del repo)
+```bash
+git pull --ff-only
+(umask 077; sops --decrypt --input-type dotenv --output-type dotenv secrets/prod.env.enc > compose/.env)
+# El .enc no sabe qué versión hay desplegada: restaurar el tag antes de levantar nada.
+sed -i "s|^API_TAG=.*|API_TAG=$(cat .deploy/deployed_tag)|" compose/.env
+docker compose --project-directory compose -f compose/docker-compose.yml up -d api worker   # recrea los contenedores
+docker compose --project-directory compose -f compose/docker-compose.yml ps api worker      # api healthy, worker running
+```
+`restart` no sirve (no relee el entorno). No se usa `deploy.sh` con el mismo tag porque sobrescribiría la versión anterior que usa `rollback.sh`. Si `api` o `worker` no arrancan, el log indica la entrada mal formada sin mostrar las claves.
+
+Comprobar: pedir un QR nuevo y ver que la última parte del token (la firma) empieza por el `kid` nuevo.
+
+### 3. Retirar la clave antigua
+- **QR dinámico**: dura 90 s; no condiciona la retirada.
+- **QR estático e impresos (PDF)**: **no tienen vida máxima** (duran lo que el ticket, que puede no caducar). Retirar la clave invalida los impresos firmados con ella.
+
+La clave antigua se retira cuando no queden tickets activos emitidos antes de la rotación (como superusuario, que no está sujeto a RLS):
+```bash
+docker compose --project-directory compose -f compose/docker-compose.yml exec -T postgres psql -U postgres -d autoqr -c \
+  "SELECT count(*) AS activos, count(*) FILTER (WHERE expires_at IS NULL) AS sin_caducidad, max(expires_at) AS ultima_caducidad
+     FROM tickets WHERE status = 'active' AND (expires_at IS NULL OR expires_at > now()) AND granted_at < '2027-01-01T00:00:00Z'"   # fecha de la rotación
+```
+Si quedan (p. ej. tickets sin caducidad), hay que elegir entre conservar la clave en la lista (no cuesta nada) o retirarla avisando antes: basta con que el titular vuelva a descargar el PDF o a abrir el QR estático, que se firma con la clave activa (no hace falta regenerar la versión). Un canje revertido devuelve el ticket a activo: su impreso antiguo también dependería de la clave retirada.
+
+Para retirarla: quitar su entrada de la lista y repetir el paso 2.
+
+### Filtración de una clave (urgente)
+Quien tenga la clave puede fabricar QR válidos de cualquier ticket cuyo identificador conozca. No hay solape: poner la nueva al principio y **quitar la filtrada en el mismo cambio**, y desplegar. Se invalidan todos los impresos firmados con ella (avisar a las organizaciones; se descargan de nuevo) y los QR dinámicos en pantalla (la app pide otro). Revisar después los canjes del periodo sospechoso.
+
