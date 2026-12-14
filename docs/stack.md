@@ -9,13 +9,14 @@
 | `compose/docker-compose.yml` | Producción: `postgres`, `migrate` (perfil `tools`), `api`, `worker`; `s3-relay` y `s3-egress` (perfil `pgbackrest`, solo con `PG_ARCHIVE_MODE=on`) |
 | `compose/staging/` | `override.yml` sobre el anterior y plantilla de variables ([staging.md](staging.md)) |
 | `compose/edge/` | `caddy`, proxy público común a producción y staging, y sus variables (dominios, carpetas web) |
+| `compose/monitoring/` | Uptime Kuma y su proxy de latidos, para una máquina distinta del VPS ([monitoring.md](monitoring.md)) |
 | `compose/postgres/` | Imagen de PostgreSQL con pgBackRest y socat, para el archivado WAL ([backups.md](backups.md#wal-continuo-y-pitr-pgbackrest)) |
 | `compose/initdb/01-roles.sh` | Crea roles y base `autoqr` en la primera inicialización del volumen |
 | `compose/prod.env.example` | Variables de producción (`compose/.env` real, no versionado) |
 | `caddy/Caddyfile` | TLS automático, CSP/HSTS, SPA, proxy de `/v1` y del dominio de la API, ambos entornos |
 
 ## Worker (pg-boss)
-- Servicio `worker`: misma imagen que `api` (`API_TAG`), comando `node dist/worker.js`, sin puertos. Usa `DATABASE_URL` (rol `autoqr_app_login`), las claves `MFA_ENCRYPTION_KEY` y `QR_SIGNING_KEYS` (como la API) y las variables de email `SMTP_URL`, `EMAIL_FROM`, `APP_PUBLIC_URL`.
+- Servicio `worker`: misma imagen que `api` (`API_TAG`), comando `node dist/worker.js`, sin puertos. Como `api`, recibe `SENTRY_DSN` y `SENTRY_ENVIRONMENT` (aún sin efecto: [monitoring.md](monitoring.md#sentry)). Usa `DATABASE_URL` (rol `autoqr_app_login`), las claves `MFA_ENCRYPTION_KEY` y `QR_SIGNING_KEYS` (como la API) y las variables de email `SMTP_URL`, `EMAIL_FROM`, `APP_PUBLIC_URL`.
 - `stop_grace_period: 40s`: el worker, al recibir SIGTERM, espera hasta 25 s a los jobs en curso (`valeQR-api/docs/worker.md`). No bajarlo de 30 s. Comprobado en Compose: SIGTERM -> log de cierre -> exit 0.
 - `healthcheck: disable: true`: la imagen trae un HEALTHCHECK HTTP de la API que el worker nunca cumpliría. `deploy.sh` comprueba que el contenedor siga `running`.
 - Mismo endurecimiento que la API (`read_only`, `tmpfs /tmp`, `cap_drop: ALL`, `no-new-privileges`), 384 MB. Redes `db` + `edge` (necesita salida para SMTP/push).
@@ -57,7 +58,7 @@ Las contraseñas solo se aplican al crear el volumen; cambiarlas después requie
 - Se monta la carpeta `caddy/` entera: `scripts/edge.sh` recarga sin cortes tras un `git pull`.
 
 ## Validación
-Sin CI: se ejecutan en local `node scripts/docs-check.mjs`, `docker compose ... config -q` de producción, staging y edge (con `.env` de prueba rellenos, fuera del repo), `docker compose -f compose/dev.yml config -q`, `caddy validate` y `shellcheck -x scripts/*.sh` (estos dos, con contenedores si no están instalados; `caddy validate` necesita los dominios: `docker run --rm --env-file compose/edge/env.example -v "$PWD/caddy:/etc/caddy:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile`) y `actionlint` si se toca un workflow.
+Sin CI: se ejecutan en local `node scripts/docs-check.mjs`, `docker compose ... config -q` de producción, staging, edge y monitoring (con `.env` de prueba rellenos, fuera del repo), `docker compose -f compose/dev.yml config -q`, `caddy validate` y `shellcheck -x scripts/*.sh` (estos dos, con contenedores si no están instalados; `caddy validate` necesita los dominios: `docker run --rm --env-file compose/edge/env.example -v "$PWD/caddy:/etc/caddy:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile`) y `actionlint` si se toca un workflow.
 
 ## Decisiones y deuda
 - Staging comparte VPS y Caddy con producción: una caída del VPS o de Caddy afecta a ambos ([staging.md](staging.md)).

@@ -16,7 +16,10 @@ Nada secreto en claro en git, CI ni logs. Cifrado con **sops + age**; cada secre
 | `MFA_ENCRYPTION_KEY` (cifra el secreto TOTP) | En `compose/.env` / `secrets/prod.env.enc`; la reciben `api` y `worker`. Admite una sola clave: cambiarla invalida los MFA dados de alta |
 | ~~`CONTRACT_DEPLOY_KEY`~~ | **Ya no hace falta**: `valeQR-contract` está retirado y `api`/`app` llevan sus esquemas en `src/contract/` (ADR-017 de `valeQR-docs`). Si existe, borrar el secreto en `valeQR-api` y `valeQR-app` y la deploy key en `valeQR-contract` |
 | `compose/staging/.env` | Cifrado en `secrets/staging.env.enc`; claves y contraseñas **distintas** de las de producción |
-| `compose/edge/.env` | No es secreto (dominios y carpetas); no se versiona |
+| `compose/edge/.env`, `compose/monitoring/.env` | No son secretos (dominios, carpetas y puertos); no se versionan |
+| `HOST_PING_URL`, `PGBACKREST_PING_URL`, `BACKUP_PING_URL` (latidos) | En el `.env` del entorno (cifrado con él). Sensibles: quien las conozca puede fingir latidos |
+| `SENTRY_DSN` | En el `.env` del entorno. El de la web (`VITE_SENTRY_DSN`) es público: *variable* de Actions, no secreto |
+| Administrador de Uptime Kuma y contraseña SMTP de las alertas | En el volumen de Kuma, en la máquina de monitorización, fuera de sops; guardar el acceso en el gestor de contraseñas ([monitoring.md](monitoring.md)) |
 | `DEPLOY_*` | Secretos de los environments `production` y `staging` de este repo |
 | `APP_DEPLOY_KEY` | Secreto del repositorio `valeQR-infra`: deploy key de solo lectura de `valeQR-app`, para `deploy-web.yml` |
 
@@ -33,7 +36,7 @@ sops --input-type dotenv --output-type dotenv secrets/prod.env.enc          # ed
 Las opciones `--input-type`/`--output-type` son necesarias porque la extensión `.enc` no indica el formato, y `--filename-override` porque la regla de `.sops.yaml` se aplica a la ruta del fichero cifrado.
 
 `docker compose config` **sin `-q`** imprime los secretos en claro: no usarlo en logs ni CI.
-`.gitignore` excluye `compose/.env`, `compose/staging/.env`, `compose/edge/.env` y `*.key`.
+`.gitignore` excluye `compose/.env`, `compose/staging/.env`, `compose/edge/.env`, `compose/monitoring/.env` y `*.key`.
 
 ## Rotación
 Contraseñas de BD: `ALTER ROLE` + actualizar `.env` + redeploy. Claves age: generar nueva, re-cifrar (`sops updatekeys`), retirar la antigua. Deploy keys: crear nueva, actualizar el secreto, borrar la antigua.
