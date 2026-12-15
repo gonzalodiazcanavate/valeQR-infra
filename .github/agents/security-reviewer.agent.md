@@ -18,7 +18,7 @@ Solo lees y reportas; no editas código.
 5. **Canje y libro**: atomicidad, idempotencia, sin auto-canje, sin `UPDATE/DELETE` sobre tablas append-only, reversión solo `platform_admin` con auditoría.
 6. **Datos personales**: mínimos, sin logs de PII/tokens/mensajes, cifrado donde se indique, retención y anonimización.
 7. **Secretos y dependencias**: nada en el repo; nuevas dependencias justificadas y vigiladas.
-8. **Cliente/móvil**: sin tokens en `localStorage`, CSP, deep links validados.
+8. **Cliente web/PWA**: sin tokens en `localStorage`, CSP, service worker sin caché de `/v1`, suscripciones push no expuestas.
 9. **Infra**: puertos, usuarios no root, backups cifrados.
 
 ## Formato del informe
