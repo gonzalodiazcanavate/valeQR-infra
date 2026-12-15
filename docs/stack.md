@@ -16,7 +16,7 @@
 | `caddy/Caddyfile` | TLS automático, CSP/HSTS, SPA, proxy de `/v1` y del dominio de la API, ambos entornos |
 
 ## Worker (pg-boss)
-- Servicio `worker`: misma imagen que `api` (`API_TAG`), comando `node dist/worker.js`, sin puertos. Como `api`, recibe `SENTRY_DSN` y `SENTRY_ENVIRONMENT` (aún sin efecto: [monitoring.md](monitoring.md#sentry)). Usa `DATABASE_URL` (rol `autoqr_app_login`), las claves `MFA_ENCRYPTION_KEY` y `QR_SIGNING_KEYS` (como la API) y las variables de email `SMTP_URL`, `EMAIL_FROM`, `APP_PUBLIC_URL` y las de push `FCM_SERVICE_ACCOUNT_JSON` (cuenta de servicio de Firebase, vacía = push inactivo) y `FCM_DRY_RUN`.
+- Servicio `worker`: misma imagen que `api` (`API_TAG`), comando `node dist/worker.js`, sin puertos. Como `api`, recibe `SENTRY_DSN` y `SENTRY_ENVIRONMENT` (aún sin efecto: [monitoring.md](monitoring.md#sentry)). Usa `DATABASE_URL` (rol `autoqr_app_login`), las claves `MFA_ENCRYPTION_KEY` y `QR_SIGNING_KEYS` (como la API) y las variables de email `SMTP_URL`, `EMAIL_FROM`, `APP_PUBLIC_URL` y las de push `FCM_SERVICE_ACCOUNT_JSON` (cuenta de servicio de Firebase, vacía = push inactivo) y `FCM_DRY_RUN` (provisionales: T123 las sustituye por `VAPID_*`, Web Push; ADR-018).
 - `stop_grace_period: 40s`: el worker, al recibir SIGTERM, espera hasta 25 s a los jobs en curso (`valeQR-api/docs/worker.md`). No bajarlo de 30 s. Comprobado en Compose: SIGTERM -> log de cierre -> exit 0.
 - `healthcheck: disable: true`: la imagen trae un HEALTHCHECK HTTP de la API que el worker nunca cumpliría. `deploy.sh` comprueba que el contenedor siga `running`.
 - Mismo endurecimiento que la API (`read_only`, `tmpfs /tmp`, `cap_drop: ALL`, `no-new-privileges`), 384 MB. Redes `db` + `edge` (necesita salida para SMTP/push).
@@ -53,12 +53,12 @@ Las contraseñas solo se aplican al crear el volumen; cambiarlas después requie
 ## Caddy
 - Proyecto Compose propio (`compose/edge/`, `scripts/edge.sh`). Dominios por `APP_DOMAIN`, `API_DOMAIN`, `STAGING_APP_DOMAIN` y `STAGING_API_DOMAIN`; el que falte deja ese sitio inactivo.
 - **La web llama a la API en su propio dominio**: `APP_DOMAIN/v1/*` va a la API (como el proxy de Vite en desarrollo) y el resto es la SPA. Así no hace falta CORS y la web puede leer la cookie CSRF. Por eso el build de la web va sin `VITE_API_URL`.
-- `API_DOMAIN` sigue publicado para la app móvil (Bearer) y la monitorización. La app móvil necesitará `CORS_ORIGINS` en el `.env` del entorno (vacía = sin CORS).
+- `API_DOMAIN` sigue publicado para la monitorización (no hay app móvil: solo web, ADR-018). `CORS_ORIGINS` queda vacía (sin CORS) salvo que aparezca otro origen.
 - IP del cliente: Caddy descarta el `X-Forwarded-For` que envíe el cliente y pone la real; la API confía en ella (`TRUST_PROXY`) para el límite por IP y la auditoría. No configurar `trusted_proxies` ni poner otro proxy delante sin revisar esto.
 - **Eventos SSE** (`/v1/events`, T77): ruta propia (`(events)`) con `flush_interval -1`, tanto en `APP_DOMAIN/v1/events` como en `API_DOMAIN`; la API responde `Cache-Control: no-transform` y así `encode` no la comprime ni la retiene. Caddy no impone tiempo máximo a la respuesta (la API cierra cada stream a los 15 min). Probado con Caddy 2 delante de la API: las tramas llegan al instante y sin `Content-Encoding`.
 - La SPA se sirve desde `<carpeta>/current` (enlace **relativo** a `releases/…`, ver `deploy.md`).
 - CSP estricta (`default-src 'self'`, `connect-src 'self'`), HSTS, `Permissions-Policy` con cámara solo propia. `index.html` (también en rutas internas) se revalida siempre; `/assets/*` inmutables.
-- `/.well-known/apple-app-site-association` con `Content-Type: application/json`. `assetlinks.json` y el AASA los aporta la SPA (`public/.well-known/`, pendiente en `valeQR-app`).
+- `/.well-known/apple-app-site-association` con `Content-Type: application/json`: resto de la preparación de app links; **no se completa** (T92 aplazada: solo web, ADR-018) y puede retirarse del Caddyfile.
 - Se monta la carpeta `caddy/` entera: `scripts/edge.sh` recarga sin cortes tras un `git pull`.
 
 ## Validación
