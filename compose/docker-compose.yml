@@ -114,6 +114,19 @@ services:
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:?}
       # Solo para la app móvil (Capacitor): la web llama a /v1 en su propio dominio. Vacía = sin CORS.
       CORS_ORIGINS: ${CORS_ORIGINS:-}
+      # Ajustes de la API con los mismos valores por defecto que valeQR-api/src/config.ts (nunca llegan vacíos).
+      # Subir TERMS_VERSION o PRIVACY_VERSION obliga a todos a volver a aceptar (RF-AUTH-10). Las URLs, si no se
+      # definen, apuntan a las páginas de la web (APP_PUBLIC_URL sin barra final).
+      TERMS_VERSION: ${TERMS_VERSION:-1}
+      PRIVACY_VERSION: ${PRIVACY_VERSION:-1}
+      TERMS_URL: ${TERMS_URL:-${APP_PUBLIC_URL}/legal/terms}
+      PRIVACY_URL: ${PRIVACY_URL:-${APP_PUBLIC_URL}/legal/privacy}
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-30}
+      PLATFORM_MFA_MAX_AGE_MIN: ${PLATFORM_MFA_MAX_AGE_MIN:-720}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-300}
+      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-10}
+      REDEMPTION_RATE_LIMIT_MAX: ${REDEMPTION_RATE_LIMIT_MAX:-60}
+      REDEMPTION_USER_RATE_LIMIT_MAX: ${REDEMPTION_USER_RATE_LIMIT_MAX:-60}
       # Errores a Sentry: la API aún no lo integra (docs/monitoring.md). Sin DSN, desactivado.
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}

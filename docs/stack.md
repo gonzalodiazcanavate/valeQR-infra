@@ -26,6 +26,9 @@
 ## Variables obligatorias
 `api` y `worker` no arrancan en producción sin `MFA_ENCRYPTION_KEY` y `QR_SIGNING_KEYS` (ver [secrets.md](secrets.md)); tampoco con `APP_PUBLIC_URL` o `EMAIL_FROM` (este, solo el worker) vacías. Compose las exige (`:?`): si falta una, falla antes de tocar ningún contenedor. `migrate` no usa las claves. Los valores con espacios o `<>` van entre comillas en `compose/.env`, porque `backup.sh` lo carga con `source`.
 
+## Ajustes opcionales de la API
+`api` recibe además, con los mismos valores por defecto que `valeQR-api/src/config.ts` (si no se definen en `.env` no llega nada vacío): `TERMS_VERSION` y `PRIVACY_VERSION` (`1`; subirlas obliga a todos a volver a aceptar), `TERMS_URL` y `PRIVACY_URL` (`${APP_PUBLIC_URL}/legal/terms` y `/legal/privacy`; `APP_PUBLIC_URL` sin barra final), `SESSION_TTL_DAYS` (30), `PLATFORM_MFA_MAX_AGE_MIN` (720), `RATE_LIMIT_MAX` (300), `AUTH_RATE_LIMIT_MAX` (10), `REDEMPTION_RATE_LIMIT_MAX` (60) y `REDEMPTION_USER_RATE_LIMIT_MAX` (60). Están en `compose/prod.env.example` y `compose/staging/env.example`. Publicar una versión nueva de los términos es cambiar `TERMS_VERSION` en el `.env` del entorno y volver a ejecutar `deploy.sh`. El `worker` no los usa y no los recibe. Al añadir una variable a `valeQR-api/src/config.ts` hay que reflejarla aquí.
+
 ## Mailpit (solo desarrollo)
 `compose/dev.yml` incluye Mailpit (`axllent/mailpit`, tag fijo): SMTP en `127.0.0.1:1025` (`SMTP_URL=smtp://127.0.0.1:1025`) y bandeja web en `http://localhost:8025`. No entrega nada fuera de la máquina. En staging y producción `SMTP_URL` apunta al proveedor real (aún por decidir, pregunta N3); vacío = sin envío.
 
