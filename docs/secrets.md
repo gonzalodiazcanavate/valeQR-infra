@@ -13,6 +13,7 @@ Nada secreto en claro en git, CI ni logs. Cifrado con **sops + age**; cada secre
 | Clave privada age del VPS (descifrar `.enc`) | Solo en el VPS (`~/.config/sops/age/keys.txt`) + copia del operador |
 | Clave privada age de **backups** | **Nunca** en el VPS; custodia del operador |
 | `QR_SIGNING_KEYS` (firma de los QR, con `kid`) | En `compose/.env` / `secrets/prod.env.enc`; la reciben `api` y `worker`. Rotables con solape (ver abajo) |
+| `FCM_SERVICE_ACCOUNT_JSON` (cuenta de servicio de Firebase, push) | En `compose/.env` / `secrets/*.env.enc`; solo la recibe `worker`. JSON en una línea entre comillas simples. Vacía = push inactivo. Rotación: generar una clave nueva en Firebase, sustituirla, redesplegar y borrar la anterior |
 | `MFA_ENCRYPTION_KEY` (cifra el secreto TOTP) | En `compose/.env` / `secrets/prod.env.enc`; la reciben `api` y `worker`. Admite una sola clave: cambiarla invalida los MFA dados de alta |
 | ~~`CONTRACT_DEPLOY_KEY`~~ | **Ya no hace falta**: `valeQR-contract` está retirado y `api`/`app` llevan sus esquemas en `src/contract/` (ADR-017 de `valeQR-docs`). Si existe, borrar el secreto en `valeQR-api` y `valeQR-app` y la deploy key en `valeQR-contract` |
 | `compose/staging/.env` | Cifrado en `secrets/staging.env.enc`; claves y contraseñas **distintas** de las de producción |

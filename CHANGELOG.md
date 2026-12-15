@@ -5,6 +5,7 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 ## [Unreleased]
 
 ### Añadido
+- Variables `FCM_SERVICE_ACCOUNT_JSON` y `FCM_DRY_RUN` en el `worker` de Compose y en las plantillas `.env` de producción y staging (push FCM; vacía = push inactivo) (T79, RF-NTF-02).
 - Caddy: `/v1/events` (SSE de la API) con `flush_interval -1` en el dominio de la web y en el de la API, para que el flujo de eventos no se bufferice (T77, RF-RDM-06).
 
 ### Eliminado
