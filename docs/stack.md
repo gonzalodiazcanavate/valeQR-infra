@@ -16,7 +16,7 @@
 | `caddy/Caddyfile` | TLS automático, CSP/HSTS, SPA, proxy de `/v1` y del dominio de la API, ambos entornos |
 
 ## Worker (pg-boss)
-- Servicio `worker`: misma imagen que `api` (`API_TAG`), comando `node dist/worker.js`, sin puertos. Como `api`, recibe `SENTRY_DSN` y `SENTRY_ENVIRONMENT` (aún sin efecto: [monitoring.md](monitoring.md#sentry)). Usa `DATABASE_URL` (rol `autoqr_app_login`), las claves `MFA_ENCRYPTION_KEY` y `QR_SIGNING_KEYS` (como la API) y las variables de email `SMTP_URL`, `EMAIL_FROM`, `APP_PUBLIC_URL`.
+- Servicio `worker`: misma imagen que `api` (`API_TAG`), comando `node dist/worker.js`, sin puertos. Como `api`, recibe `SENTRY_DSN` y `SENTRY_ENVIRONMENT` (aún sin efecto: [monitoring.md](monitoring.md#sentry)). Usa `DATABASE_URL` (rol `autoqr_app_login`), las claves `MFA_ENCRYPTION_KEY` y `QR_SIGNING_KEYS` (como la API) y las variables de email `SMTP_URL`, `EMAIL_FROM`, `APP_PUBLIC_URL` y las de push `FCM_SERVICE_ACCOUNT_JSON` (cuenta de servicio de Firebase, vacía = push inactivo) y `FCM_DRY_RUN`.
 - `stop_grace_period: 40s`: el worker, al recibir SIGTERM, espera hasta 25 s a los jobs en curso (`valeQR-api/docs/worker.md`). No bajarlo de 30 s. Comprobado en Compose: SIGTERM -> log de cierre -> exit 0.
 - `healthcheck: disable: true`: la imagen trae un HEALTHCHECK HTTP de la API que el worker nunca cumpliría. `deploy.sh` comprueba que el contenedor siga `running`.
 - Mismo endurecimiento que la API (`read_only`, `tmpfs /tmp`, `cap_drop: ALL`, `no-new-privileges`), 384 MB. Redes `db` + `edge` (necesita salida para SMTP/push).
