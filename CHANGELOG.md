@@ -8,6 +8,7 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 - CI de GitHub Actions eliminada hasta que el proyecto esté más avanzado (`.github/workflows/ci.yml`).
 
 ### Corregido
+- Compose pasa a `api` `TERMS_VERSION`, `PRIVACY_VERSION`, `TERMS_URL`, `PRIVACY_URL`, `SESSION_TTL_DAYS`, `PLATFORM_MFA_MAX_AGE_MIN` y los límites `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX`, `REDEMPTION_RATE_LIMIT_MAX` y `REDEMPTION_USER_RATE_LIMIT_MAX`, con los valores por defecto de la API; antes no se podía publicar una versión nueva de los términos sin editar el Compose. Añadidas a los `*.env.example` de producción y staging (T109, RF-AUTH-10).
 - `web-deploy.sh` elegía las versiones a conservar por la fecha del directorio (la del build): redesplegar un paquete antiguo borraba la versión recién activada y dejaba la web rota (T71).
 - Runbooks: el VPS debe clonar `v‹ver›/release`; `main` aún no tiene la infraestructura de staging (T70).
 - La web no podía llamar a la API (D68): Caddy sirve `/v1` en el dominio de la web (mismo origen, sin CORS y con la cookie CSRF legible); la CSP queda en `connect-src 'self'` (T70).
