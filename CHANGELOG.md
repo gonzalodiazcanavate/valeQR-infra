@@ -4,6 +4,9 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Añadido
+- Caddy: `/v1/events` (SSE de la API) con `flush_interval -1` en el dominio de la web y en el de la API, para que el flujo de eventos no se bufferice (T77, RF-RDM-06).
+
 ### Eliminado
 - CI de GitHub Actions eliminada hasta que el proyecto esté más avanzado (`.github/workflows/ci.yml`).
 

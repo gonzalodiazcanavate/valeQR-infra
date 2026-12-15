@@ -8,6 +8,10 @@
 
 	# La SPA llama a /v1 en su propio dominio (mismo origen: sin CORS y con las cookies de sesión y CSRF).
 	# Los bloques `handle` son excluyentes: sin ellos, `try_files` reescribiría /v1 a index.html.
+	handle /v1/events {
+		import events {args[1]}
+	}
+
 	handle /v1/* {
 		import proxy {args[1]}
 	}
@@ -47,6 +51,17 @@
 	}
 }
 
+# Eventos en tiempo real (SSE, `GET /v1/events`): respuesta que no acaba. `flush_interval -1` reenvía cada trama al
+# instante (sin búfer); la API ya responde `Cache-Control: no-transform`, con lo que `encode` no la comprime. Caddy no
+# impone tiempo máximo a la respuesta (la API cierra cada stream a los 15 min y el cliente reconecta).
+(events) {
+	reverse_proxy {args[0]} {
+		flush_interval -1
+		health_uri /healthz
+		health_interval 15s
+	}
+}
+
 # Dominio propio de la API (app móvil y monitorización).
 (api) {
 	encode zstd gzip
@@ -54,7 +69,12 @@
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		-Server
 	}
-	import proxy {args[0]}
+	handle /v1/events {
+		import events {args[0]}
+	}
+	handle {
+		import proxy {args[0]}
+	}
 }
 
 {$APP_DOMAIN} {
