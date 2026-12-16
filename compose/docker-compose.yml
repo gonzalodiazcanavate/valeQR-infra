@@ -127,6 +127,8 @@ services:
       AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-10}
       REDEMPTION_RATE_LIMIT_MAX: ${REDEMPTION_RATE_LIMIT_MAX:-60}
       REDEMPTION_USER_RATE_LIMIT_MAX: ${REDEMPTION_USER_RATE_LIMIT_MAX:-60}
+      # Web Push (T123): la API solo publica la clave pública (/v1/app-config); la privada es solo del worker.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       # Errores a Sentry: la API aún no lo integra (docs/monitoring.md). Sin DSN, desactivado.
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
@@ -161,9 +163,10 @@ services:
       SMTP_URL: ${SMTP_URL:-}
       EMAIL_FROM: ${EMAIL_FROM:?}
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:?}
-      # Push (T79): vacío = push inactivo (el worker solo lo registra). Cuenta de servicio de Firebase, JSON en una línea.
-      FCM_SERVICE_ACCOUNT_JSON: ${FCM_SERVICE_ACCOUNT_JSON:-}
-      FCM_DRY_RUN: ${FCM_DRY_RUN:-false}
+      # Web Push (T123): sin clave privada el push queda inactivo (el worker solo lo registra). docs/secrets.md.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
     # La imagen trae un HEALTHCHECK HTTP de la API; el worker no escucha en ningún puerto.

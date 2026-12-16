@@ -15,7 +15,7 @@ Entorno para probar lo fusionado en `v‹ver›/snapshot` antes de producción. 
 - Staging **no necesita que producción esté desplegada**: basta con dejar fuera de `compose/edge/.env` las líneas `APP_DOMAIN` y `API_DOMAIN` (ese sitio queda inactivo).
 - Límites de memoria: postgres 384 MB, api 256 MB, worker 256 MB. En reposo, en local, cada API usa unos 55 MB.
 - Las respuestas de staging llevan `X-Robots-Tag: noindex`.
-- `FCM_SERVICE_ACCOUNT_JSON` vacío: el push queda inactivo (el worker lo registra y no envía). Ya no hará falta Firebase: solo web (ADR-018); T123 sustituye estas variables por `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (claves generadas con `web-push generate-vapid-keys`).
+- `VAPID_PRIVATE_KEY` vacía: el push queda inactivo (el worker lo registra y no envía). Para probarlo, generar un par **propio de staging** ([secrets.md](secrets.md#claves-vapid-web-push)).
 - `SMTP_URL` vacío: no envía correos. Para probar invitaciones o recuperación de contraseña hace falta un buzón de pruebas del proveedor (N3); nunca direcciones reales de clientes.
 - Los datos de staging son desechables: `backup.sh` solo copia producción y no archiva WAL (lo fuerza el override). No cargar datos personales reales.
 
