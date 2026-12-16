@@ -13,7 +13,7 @@ Nada secreto en claro en git, CI ni logs. Cifrado con **sops + age**; cada secre
 | Clave privada age del VPS (descifrar `.enc`) | Solo en el VPS (`~/.config/sops/age/keys.txt`) + copia del operador |
 | Clave privada age de **backups** | **Nunca** en el VPS; custodia del operador |
 | `QR_SIGNING_KEYS` (firma de los QR, con `kid`) | En `compose/.env` / `secrets/prod.env.enc`; la reciben `api` y `worker`. Rotables con solape (ver abajo) |
-| `FCM_SERVICE_ACCOUNT_JSON` (cuenta de servicio de Firebase, push; **provisional, no crear la cuenta**: Provisional: solo web (ADR-018 de `valeQR-docs`); T123 las sustituye por `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (Web Push) y las retira de Compose, `.env.example` y este documento.) | En `compose/.env` / `secrets/*.env.enc`; solo la recibe `worker`. JSON en una línea entre comillas simples. Vacía = push inactivo. Rotación: generar una clave nueva en Firebase, sustituirla, redesplegar y borrar la anterior |
+| `VAPID_PRIVATE_KEY` (Web Push; con `VAPID_PUBLIC_KEY` y `VAPID_SUBJECT`, que no son secretos) | En `compose/.env` / `secrets/*.env.enc`; la privada solo la recibe `worker`, la pública `api` y `worker`. Vacía = push inactivo. Un par distinto por entorno. [Generación y rotación](#claves-vapid-web-push) |
 | `MFA_ENCRYPTION_KEY` (cifra el secreto TOTP) | En `compose/.env` / `secrets/prod.env.enc`; la reciben `api` y `worker`. Admite una sola clave: cambiarla invalida los MFA dados de alta |
 | ~~`CONTRACT_DEPLOY_KEY`~~ | **Ya no hace falta**: `valeQR-contract` está retirado y `api`/`app` llevan sus esquemas en `src/contract/` (ADR-017 de `valeQR-docs`). Si existe, borrar el secreto en `valeQR-api` y `valeQR-app` y la deploy key en `valeQR-contract` |
 | `compose/staging/.env` | Cifrado en `secrets/staging.env.enc`; claves y contraseñas **distintas** de las de producción |
@@ -86,3 +86,23 @@ Para retirarla: quitar su entrada de la lista y repetir el paso 2.
 ### Filtración de una clave (urgente)
 Quien tenga la clave puede fabricar QR válidos de cualquier ticket cuyo identificador conozca. No hay solape: poner la nueva al principio y **quitar la filtrada en el mismo cambio**, y desplegar. Se invalidan todos los impresos firmados con ella (avisar a las organizaciones; se descargan de nuevo) y los QR dinámicos en pantalla (la app pide otro). Revisar después los canjes del periodo sospechoso.
 
+## Claves VAPID (Web Push)
+Identifican a nuestro servidor ante los servicios push de los navegadores; no hay cuentas de terceros. Detalle en `valeQR-api/docs/push.md`.
+
+### Generar
+En la máquina del operador, desde `valeQR-api` (`pnpm exec web-push generate-vapid-keys`) o con la imagen (`docker run --rm ghcr.io/gonzalodiazcanavate/valeqr-api:‹tag› node node_modules/web-push/src/cli.js generate-vapid-keys`). Editar `secrets/prod.env.enc` (comando «editar en el sitio») y rellenar:
+
+```bash
+VAPID_PUBLIC_KEY=‹Public Key›
+VAPID_PRIVATE_KEY=‹Private Key›
+VAPID_SUBJECT=mailto:‹buzón de contacto del operador›
+```
+Desplegar como en el [paso 2 de la rotación de QR](#2-desplegar-el-cambio-en-el-vps-raíz-del-repo) (`up -d api worker`). Comprobar que `GET /v1/app-config` devuelve `vapid_public_key` y que el log del `worker` no dice «push inactivo». Si el par no casa o falta `VAPID_SUBJECT`, `worker` no arranca y lo dice en el log sin mostrar las claves.
+
+### Rotar
+Solo ante filtración o necesidad real: **rotar invalida todas las suscripciones** y cada navegador tiene que volver a suscribirse (la web lo hace al abrirse; T124).
+1. Generar un par nuevo y sustituir `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`; desplegar.
+2. Borrar las suscripciones antiguas, que ya no sirven y la API no borra sola (responden 401/403). Antes de que los clientes vuelvan a abrir la web:
+   ```bash
+   docker compose --project-directory compose -f compose/docker-compose.yml exec -T postgres psql -U postgres -d autoqr -c 'DELETE FROM push_devices'
+   ```
