@@ -69,19 +69,20 @@ Con staging desplegado, `scripts/host-check.sh staging` y su propio latido (`HOS
 Al recibir el aviso: mirar el final de ese log. Disco: `df -h`, `docker system df`, `docker image prune`, y el WAL sin archivar ([backups.md](backups.md#vigilar)).
 
 ## Sentry
-`api` y `worker` integran el SDK desde T118 (inactivo sin DSN); `app` (T119) solo tiene la variable, sin efecto aún.
+`api` y `worker` integran el SDK desde T118 y `app` desde T119 (inactivo sin DSN, sin PII).
 
 | Variable | Dónde | Notas |
 |---|---|---|
 | `SENTRY_DSN` | `compose/.env`, `compose/staging/.env` | La reciben `api` y `worker`. Vacía = desactivado |
 | `SENTRY_ENVIRONMENT` | Compose | `production` o `staging`, ya fijado |
+| `SENTRY_CONNECT_SRC` | `compose/edge/.env` | Host de ingesta que la CSP de la web admite en `connect-src`. Recomendado `https://*.ingest.de.sentry.io` (UE). Vacía = la CSP queda en `'self'` y la web no puede enviar. Tras cambiarla: `scripts/edge.sh` (recrea Caddy; un `reload` no relee el entorno) |
 | `VITE_SENTRY_DSN` | Variable de Actions del repo `valeQR-infra`, o el shell de `web-release.sh build` | Se incrusta en el build (es pública). `VITE_SENTRY_ENVIRONMENT` la pone el script |
 
 Operador: crear la cuenta en la **región UE** (el DSN termina en `.de.sentry.io`), un proyecto para `api`/`worker` y otro para `app`, firmar el DPA, activar el filtrado de datos en el servidor (*Security & Privacy*: *Data Scrubber*, no guardar IP) y alertas por email de errores nuevos y picos.
 
 Requisitos para la integración en código (cumplidos en `api` y `worker`, ver `valeQR-api/docs/foundation.md`; opcionales `SENTRY_RELEASE` y `SENTRY_TRACES_SAMPLE_RATE`, sin trazas por defecto):
 - Desactivado si no hay DSN. `sendDefaultPii: false`; sin cuerpos, cabeceras, cookies, parámetros de URL (llevan tokens de invitación y contraseña) ni emails; identificar por `user_id`/`org_id` como mucho. Sin grabación de sesiones (`valeQR-docs`: seguridad y política de privacidad).
-- En `app`, la CSP del Caddyfile (`connect-src 'self'`) **bloquea** el envío: añadir el origen de ingesta de Sentry o usar un túnel por `/v1`.
+- En `app`, la CSP del Caddyfile se abre **solo** al host de ingesta UE mediante `SENTRY_CONNECT_SRC` (D121; no hay túnel por `/v1`). Para activar la web: DSN en el build **y** `SENTRY_CONNECT_SRC` en `compose/edge/.env`; sin lo segundo el navegador bloquea el envío. Es una variable común a producción y staging (comparten Caddy).
 - Los errores salen por la red `edge`, que `api` y `worker` ya tienen.
 
 ## Seguridad y privacidad

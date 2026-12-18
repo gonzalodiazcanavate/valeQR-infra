@@ -16,7 +16,7 @@
 | `caddy/Caddyfile` | TLS automático, CSP/HSTS, SPA, proxy de `/v1` y del dominio de la API, ambos entornos |
 
 ## Worker (pg-boss)
-- Servicio `worker`: misma imagen que `api` (`API_TAG`), comando `node dist/worker.js`, sin puertos. Como `api`, recibe `SENTRY_DSN` y `SENTRY_ENVIRONMENT` (aún sin efecto: [monitoring.md](monitoring.md#sentry)). Usa `DATABASE_URL` (rol `autoqr_app_login`), las claves `MFA_ENCRYPTION_KEY` y `QR_SIGNING_KEYS` (como la API) y las variables de email `SMTP_URL`, `EMAIL_FROM`, `APP_PUBLIC_URL` y las de push `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (Web Push; sin la privada queda inactivo). `api` recibe solo `VAPID_PUBLIC_KEY` ([secrets.md](secrets.md#claves-vapid-web-push)).
+- Servicio `worker`: misma imagen que `api` (`API_TAG`), comando `node dist/worker.js`, sin puertos. Como `api`, recibe `SENTRY_DSN` y `SENTRY_ENVIRONMENT` ([monitoring.md](monitoring.md#sentry)). Usa `DATABASE_URL` (rol `autoqr_app_login`), las claves `MFA_ENCRYPTION_KEY` y `QR_SIGNING_KEYS` (como la API) y las variables de email `SMTP_URL`, `EMAIL_FROM`, `APP_PUBLIC_URL` y las de push `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (Web Push; sin la privada queda inactivo). `api` recibe solo `VAPID_PUBLIC_KEY` ([secrets.md](secrets.md#claves-vapid-web-push)).
 - `stop_grace_period: 40s`: el worker, al recibir SIGTERM, espera hasta 25 s a los jobs en curso (`valeQR-api/docs/worker.md`). No bajarlo de 30 s. Comprobado en Compose: SIGTERM -> log de cierre -> exit 0.
 - `healthcheck: disable: true`: la imagen trae un HEALTHCHECK HTTP de la API que el worker nunca cumpliría. `deploy.sh` comprueba que el contenedor siga `running`.
 - Mismo endurecimiento que la API (`read_only`, `tmpfs /tmp`, `cap_drop: ALL`, `no-new-privileges`), 384 MB. Redes `db` + `edge` (necesita salida para SMTP/push).
@@ -57,7 +57,7 @@ Las contraseñas solo se aplican al crear el volumen; cambiarlas después requie
 - IP del cliente: Caddy descarta el `X-Forwarded-For` que envíe el cliente y pone la real; la API confía en ella (`TRUST_PROXY`) para el límite por IP y la auditoría. No configurar `trusted_proxies` ni poner otro proxy delante sin revisar esto.
 - **Eventos SSE** (`/v1/events`, T77): ruta propia (`(events)`) con `flush_interval -1`, tanto en `APP_DOMAIN/v1/events` como en `API_DOMAIN`; la API responde `Cache-Control: no-transform` y así `encode` no la comprime ni la retiene. Caddy no impone tiempo máximo a la respuesta (la API cierra cada stream a los 15 min). Probado con Caddy 2 delante de la API: las tramas llegan al instante y sin `Content-Encoding`.
 - La SPA se sirve desde `<carpeta>/current` (enlace **relativo** a `releases/…`, ver `deploy.md`).
-- CSP estricta (`default-src 'self'`, `connect-src 'self'`), HSTS, `Permissions-Policy` con cámara solo propia. `index.html` (también en rutas internas) se revalida siempre; `/assets/*` inmutables.
+- CSP estricta (`default-src 'self'`, `connect-src 'self'` más, si se define `SENTRY_CONNECT_SRC`, el host de ingesta de Sentry), HSTS, `Permissions-Policy` con cámara solo propia. `index.html` (también en rutas internas) se revalida siempre; `/assets/*` inmutables.
 - `/.well-known/apple-app-site-association` con `Content-Type: application/json`: resto de la preparación de app links; **no se completa** (T92 aplazada: solo web, ADR-018) y puede retirarse del Caddyfile.
 - Se monta la carpeta `caddy/` entera: `scripts/edge.sh` recarga sin cortes tras un `git pull`.
 
