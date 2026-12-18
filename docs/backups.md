@@ -7,14 +7,14 @@
 | Capa | Estado | RPO |
 |---|---|---|
 | `pg_dump` lógico cifrado (age), diario | **Implementado y probado en local** (`scripts/backup.sh`, `restore-test.sh`) | ≤ 24 h |
-| WAL continuo + copias base con pgBackRest a S3 | **Preparado y ensayado en local contra un S3 simulado; sin activar** (no hay VPS ni bucket) | ≤ 15 min una vez activado |
+| WAL continuo + copias base con pgBackRest a S3 | **Preparado y ensayado en local contra un S3 simulado; sin activar** (hay VPS, falta bucket S3) | ≤ 15 min una vez activado |
 
 Mientras no se active (`PG_ARCHIVE_MODE=on`), el RPO real sigue siendo 24 h: **antes de operar con datos reales, activarlo o aceptarlo explícitamente**. Las dos capas son independientes y se mantienen ambas: el volcado no depende del bucket ni de la contraseña de pgBackRest.
 
 ## Copia diaria (`scripts/backup.sh`)
 - `pg_dump -Fc` como superusuario del contenedor (RLS forzada impide volcar con el propietario) → cifrado con `age` para `BACKUP_AGE_RECIPIENT` → `${BACKUP_DIR}/autoqr-<UTC>.dump.age`.
 - Si `BACKUP_RCLONE_REMOTE` está definido, sube la copia (almacenamiento UE, fuera del VPS). Retención local `BACKUP_RETENTION_DAYS`. Opcional `BACKUP_PING_URL` para monitorizar que se ejecuta.
-- Cron del VPS: `15 3 * * * cd /opt/valeQR-infra && scripts/backup.sh >>/var/log/autoqr-backup.log 2>&1`.
+- Cron del VPS (instalado desde 2026-12-18 en el VPS de producción; primera copia creada, **restauración aún no probada**): `15 3 * * * cd /opt/valeQR-infra && scripts/backup.sh >>/var/log/autoqr-backup.log 2>&1`.
 - Solo existe la **clave pública** en el servidor. La privada se guarda aparte (gestor de contraseñas + copia impresa); sin ella las copias son irrecuperables.
 
 ## Prueba de restauración (`scripts/restore-test.sh`)

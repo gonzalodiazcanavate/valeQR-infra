@@ -17,7 +17,7 @@ La imagen de `postgres` se construye en el VPS (necesita salida a Docker Hub y a
 
 **Rollback**: `scripts/rollback.sh [prod|staging]` (vuelve al tag de `.deploy/previous_tag`). Las migraciones no se revierten: deben ser expand/contract.
 
-Tags: `sha-<commit>` o `vX.Y.Z` de `ghcr.io/gonzalodiazcanavate/valeqr-api`. **No usar `latest` en producción.** Ningún workflow construye ni publica la imagen hoy (ese paso existía solo en el antiguo `ci.yml` de `valeQR-api`, ya eliminado): hay que construirla y subirla a mano desde `valeQR-api` (`docker build`, `docker tag`, `docker push`; ver `valeQR-api/docs/dev-and-ci.md`) **antes** de lanzar el despliegue, que solo hace `pull`.
+Tags: `sha-<commit>` o `vX.Y.Z` de `ghcr.io/gonzalodiazcanavate/valeqr-api`. **No usar `latest` en producción.** Sin token de GHCR: construir en local y cargar con `docker save | ssh … docker load` y `DEPLOY_SKIP_PULL=1` ([vps-bootstrap.md](vps-bootstrap.md) §8). Ningún workflow construye ni publica la imagen hoy (ese paso existía solo en el antiguo `ci.yml` de `valeQR-api`, ya eliminado): hay que construirla y subirla a mano desde `valeQR-api` (`docker build`, `docker tag`, `docker push`; ver `valeQR-api/docs/dev-and-ci.md`) **antes** de lanzar el despliegue, que solo hace `pull`.
 
 ## Web
 **Todo el despliegue de la web se lanza a mano.** El automático (fusionar en `snapshot` → staging, tag → producción) necesita una CI en `valeQR-app`, que hoy no existe (ver «Para que sea automático»). Nada de lo de abajo se ha probado contra un VPS ni en GitHub Actions; `web-release.sh` está ensayado en local.
