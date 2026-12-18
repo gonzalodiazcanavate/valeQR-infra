@@ -42,3 +42,9 @@ Cron de `scripts/host-check.sh` (cada 5 min; [monitoring.md](monitoring.md)), de
 A/AAAA de `app`, `api`, `staging`, `api.staging` (y `status`, opcional; `push` apunta a la máquina de monitorización), CAA, y SPF/DKIM/DMARC del dominio de correo.
 
 **AAAA**: publicarlo solo si las redes de Docker tienen IPv6 activado. Sin él, las conexiones IPv6 llegan a Caddy con la IP de la pasarela de Docker: todos esos clientes compartirían el límite de peticiones y la auditoría registraría esa IP.
+
+## 7. Estado real del VPS de producción (2026-12-18)
+
+VPS en Clouding.io (Barcelona), Ubuntu 24.04, 2 vCPU / 4 GB / 40 GB NVMe, IP `79.143.92.38`. Hecho: usuario `deploy` con sudo y clave SSH (RSA, porque Clouding no admite ed25519; privada en el equipo del operador), `PermitRootLogin no` y sin contraseñas (`/etc/ssh/sshd_config.d/10-valeqr.conf`), `ufw` (22, 80, 443/tcp, 443/udp), `fail2ban`, `unattended-upgrades`, Docker y directorios `/srv/autoqr*`. Además hay un firewall del proveedor (`valeqr-web`) con los mismos puertos. Pendiente: clonar el repo, secretos, dominio y DNS (§3, §4, §6), cron (§5).
+
+**Correo saliente**: Clouding bloquea por defecto la salida a los puertos 25, 465 y 587 (comprobado desde el VPS). Está abierta la 2525 (Brevo) y la 2587 (Resend). Usa un SMTP transaccional con puerto alternativo (`SMTP_PORT=2525`, o `2587` con Resend), o pide al soporte de Clouding que desbloquee el 587.

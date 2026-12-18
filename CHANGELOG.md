@@ -10,6 +10,7 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 - Decisión «solo web» (ADR-018): sin app nativa ni FCM/APNs. T92 (app links) aplazada; las variables `FCM_*` de Compose y de las plantillas `.env` son provisionales y T123 las sustituye por `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (anotado en `docs/secrets.md`, `staging.md` y `stack.md`; sin cambios de configuración todavía).
 
 ### Añadido
+- Estado real del VPS de producción y nota sobre el bloqueo de SMTP saliente en `docs/vps-bootstrap.md` §7.
 - CSP de la web abierta solo al host de ingesta de Sentry UE mediante `SENTRY_CONNECT_SRC` (Caddy `edge`; vacía = `connect-src 'self'` como hasta ahora), para los errores de la web (T119, RNF-OBS-01, D121).
 - Variables `FCM_SERVICE_ACCOUNT_JSON` y `FCM_DRY_RUN` en el `worker` de Compose y en las plantillas `.env` de producción y staging (push FCM; vacía = push inactivo) (T79, RF-NTF-02).
 - Caddy: `/v1/events` (SSE de la API) con `flush_interval -1` en el dominio de la web y en el de la API, para que el flujo de eventos no se bufferice (T77, RF-RDM-06).
