@@ -1,6 +1,6 @@
 # Staging
 
-- **Repo**: valeQR-infra · **Estado**: preparado y ensayado en local; **sin desplegar** (no hay VPS, dominios ni claves) · **Requisitos**: RNF-DISP-02
+- **Repo**: valeQR-infra · **Estado**: preparado y ensayado en local; **desplegado en el VPS sin dominio** (2026-12-18, ver [vps-bootstrap.md](vps-bootstrap.md) §8; solo accesible desde el propio VPS hasta tener DNS) · **Requisitos**: RNF-DISP-02
 
 Entorno para probar lo fusionado en `v‹ver›/snapshot` antes de producción. Comparte VPS con ella, pero no datos ni claves.
 
