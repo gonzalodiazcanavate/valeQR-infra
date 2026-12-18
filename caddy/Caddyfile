@@ -19,12 +19,13 @@
 	handle {
 		root * {args[0]}
 
+		# CSP: `connect-src` admite además el host de ingesta de Sentry si SENTRY_CONNECT_SRC está definida (vacía = solo 'self').
 		header {
 			Strict-Transport-Security "max-age=31536000; includeSubDomains"
 			X-Content-Type-Options "nosniff"
 			Referrer-Policy "no-referrer"
 			Permissions-Policy "camera=(self), geolocation=(), microphone=()"
-			Content-Security-Policy "default-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+			Content-Security-Policy "default-src 'self'; connect-src 'self' {$SENTRY_CONNECT_SRC:}; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		}
 
 		# Enlaces profundos de la app móvil (assetlinks.json / apple-app-site-association).

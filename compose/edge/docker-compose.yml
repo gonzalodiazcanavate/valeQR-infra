@@ -12,6 +12,8 @@ services:
       API_DOMAIN: ${API_DOMAIN:-http://api.disabled.invalid}
       STAGING_APP_DOMAIN: ${STAGING_APP_DOMAIN:-http://staging-app.disabled.invalid}
       STAGING_API_DOMAIN: ${STAGING_API_DOMAIN:-http://staging-api.disabled.invalid}
+      # Host de ingesta de Sentry para la CSP de la web (T119). Vacío = la CSP queda en 'self'.
+      SENTRY_CONNECT_SRC: ${SENTRY_CONNECT_SRC:-}
     ports:
       - '80:80'
       - '443:443'
