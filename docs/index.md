@@ -6,7 +6,7 @@
 | Despliegue y rollback | Deploy de API (migrar → arrancar → comprobar), web atómica (script y workflow manuales), rollback, workflows | RNF-DISP-02 | [deploy.md](deploy.md) |
 | Backups y restauración | Copias cifradas con age, WAL continuo y PITR con pgBackRest (sin activar), pruebas de restauración con invariantes | RNF-DUR-01..03 | [backups.md](backups.md) |
 | Staging | Segundo stack en el mismo VPS (BD y claves propias), despliegue desde `snapshot` | RNF-DISP-02 | [staging.md](staging.md) |
-| Monitorización y errores | Uptime Kuma en otra máquina, latidos (disco, worker, WAL, copias), alertas por email y variables de Sentry (sin activar) | RNF-DISP-01, RNF-DISP-02 | [monitoring.md](monitoring.md) |
+| Monitorización y errores | Uptime Kuma en otra máquina, latidos (disco, worker, WAL, copias), alertas por email, variables de Sentry y CSP de la web hacia su ingesta | RNF-DISP-01, RNF-DISP-02 | [monitoring.md](monitoring.md) |
 | Secretos | sops + age, qué va dónde, rotación (incluidas las claves de firma de QR) | RNF-SEC-03 | [secrets.md](secrets.md) |
 | Preparación del VPS | Runbook de bootstrap y endurecimiento | RNF-SEC-01 | [vps-bootstrap.md](vps-bootstrap.md) |
 
