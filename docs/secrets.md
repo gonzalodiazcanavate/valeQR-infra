@@ -9,7 +9,8 @@ Nada secreto en claro en git, CI ni logs. Cifrado con **sops + age**; cada secre
 | Secreto | Dónde |
 |---|---|
 | `compose/.env` de producción | Cifrado en `secrets/prod.env.enc` (sops); se descifra en el VPS al desplegar |
-| `PGBACKREST_S3_KEY`, `PGBACKREST_S3_KEY_SECRET`, `PGBACKREST_CIPHER_PASS` (WAL y PITR) | En `compose/.env` / `secrets/prod.env.enc`; las recibe `postgres`. La contraseña de cifrado **además fuera del VPS** (sin ella no hay restauración; no se cambia sin crear un repositorio nuevo) |
+| `SMTP_URL` (usuario y clave SMTP de Brevo, con codificación URL) | En `compose/.env` / `secrets/*.env.enc`; la reciben `api` y `worker`. Credenciales del operador en `~/.valeqr-secrets/brevo-smtp-*.txt` |
+| (descartado, D124) `PGBACKREST_S3_KEY`, `PGBACKREST_S3_KEY_SECRET`, `PGBACKREST_CIPHER_PASS` (WAL y PITR) | En `compose/.env` / `secrets/prod.env.enc`; las recibe `postgres`. La contraseña de cifrado **además fuera del VPS** (sin ella no hay restauración; no se cambia sin crear un repositorio nuevo) |
 | Clave privada age del VPS (descifrar `.enc`) | Solo en el VPS (`~/.config/sops/age/keys.txt`) + copia del operador |
 | Clave privada age de **backups** | **Nunca** en el VPS; custodia del operador |
 | `QR_SIGNING_KEYS` (firma de los QR, con `kid`) | En `compose/.env` / `secrets/prod.env.enc`; la reciben `api` y `worker`. Rotables con solape (ver abajo) |

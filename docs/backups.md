@@ -4,12 +4,13 @@
 - Objetivo del proyecto: RPO ≤ 15 min, RTO ≤ 4 h (`valeQR-docs/docs/04`).
 
 ## Estado actual (importante)
+**Decisión D124 (2026-12-18): sin bucket S3 ni pgBackRest.** Las copias viven **solo en el VPS**.
 | Capa | Estado | RPO |
 |---|---|---|
-| `pg_dump` lógico cifrado (age), diario | **Implementado y probado en local** (`scripts/backup.sh`, `restore-test.sh`) | ≤ 24 h |
-| WAL continuo + copias base con pgBackRest a S3 | **Preparado y ensayado en local contra un S3 simulado; sin activar** (hay VPS, falta bucket S3) | ≤ 15 min una vez activado |
+| `pg_dump` lógico cifrado (age), diario, en `/srv/autoqr/backups` con retención de 30 días | **Activo en el VPS** (cron 03:15 UTC; `scripts/backup.sh`, `restore-test.sh`) | ≤ 24 h |
+| WAL continuo + copias base con pgBackRest a S3 | **Descartado** (código y runbook de abajo se conservan, inactivos con `PG_ARCHIVE_MODE=off`) | — |
 
-Mientras no se active (`PG_ARCHIVE_MODE=on`), el RPO real sigue siendo 24 h: **antes de operar con datos reales, activarlo o aceptarlo explícitamente**. Las dos capas son independientes y se mantienen ambas: el volcado no depende del bucket ni de la contraseña de pgBackRest.
+**Consecuencia**: si se pierde el VPS se pierden también las copias, y el RPO real es ≤ 24 h (no 15 min). Mejora futura opcional: `rsync` nocturno de `/srv/autoqr/backups` a otra máquina (ya están cifradas con age) o `BACKUP_RCLONE_REMOTE`. El disco (40 GB) se vigila con `host-check.sh` (`DISK_MAX_PERCENT`, 80 % por defecto, cubre `/` y los datos de Docker; las copias están en `/`).
 
 ## Copia diaria (`scripts/backup.sh`)
 - `pg_dump -Fc` como superusuario del contenedor (RLS forzada impide volcar con el propietario) → cifrado con `age` para `BACKUP_AGE_RECIPIENT` → `${BACKUP_DIR}/autoqr-<UTC>.dump.age`.
@@ -26,7 +27,8 @@ Levanta un PostgreSQL temporal, restaura y verifica invariantes: migraciones pre
 ## Restaurar en producción desde un volcado (resumen)
 Solo si no hay repositorio pgBackRest utilizable (pierde lo posterior a la copia). 1. Parar `api`. 2. Crear BD vacía y restaurar: `age -d -i clave.txt copia.age | docker compose exec -T postgres pg_restore -U postgres -d autoqr --no-owner`. 3. Aplicar migraciones pendientes. 4. Arrancar `api` y comprobar `/readyz`. Runbook detallado pendiente de la primera prueba en VPS.
 
-## WAL continuo y PITR (pgBackRest)
+## WAL continuo y PITR (pgBackRest) — descartado (D124)
+Se conserva por si se reabre la decisión; no está activo ni hace falta para operar.
 
 ### Cómo está montado
 - Imagen `valeqr-postgres:17-pgbackrest` (`compose/postgres/`): `postgres:17-alpine` más pgBackRest y socat. Se construye en el servidor (`deploy.sh`); la usan `postgres` y los relés.

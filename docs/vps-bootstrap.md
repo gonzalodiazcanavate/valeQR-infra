@@ -36,7 +36,7 @@ Descifrar `compose/.env` (ver `secrets.md`) y `docker login ghcr.io` con un toke
 Copiar `compose/edge/env.example` a `compose/edge/.env` (dominios) y `compose/prod.env.example` a `compose/.env`. `scripts/deploy.sh <tag>`; después la web con `scripts/web-release.sh` desde la máquina del operador ([deploy.md](deploy.md#web)). Comprobar `https://api.<dominio>/readyz` y `https://app.<dominio>/v1/app-config`. Staging: [staging.md](staging.md).
 
 ## 5. Tareas periódicas
-Cron de `scripts/host-check.sh` (cada 5 min; [monitoring.md](monitoring.md)), de `scripts/backup.sh` y de `scripts/pgbackrest.sh` (activación del WAL continuo: `backups.md`), prueba de restauración trimestral, `docker image prune` mensual, revisión de actualizaciones del sistema.
+Cron de `scripts/host-check.sh` (cada 5 min; [monitoring.md](monitoring.md)), de `scripts/backup.sh` (sin pgBackRest, D124), prueba de restauración trimestral, `docker image prune` mensual, revisión de actualizaciones del sistema.
 
 ## 6. DNS
 A/AAAA de `app`, `api`, `staging`, `api.staging` (y `status`, opcional; `push` apunta a la máquina de monitorización), CAA, y SPF/DKIM/DMARC del dominio de correo.
@@ -51,7 +51,7 @@ VPS en Clouding.io (Barcelona), Ubuntu 24.04, 2 vCPU / 4 GB / 40 GB NVMe, IP `79
 
 ## 8. Primer despliegue sin dominio (2026-12-18)
 
-Hecho en el VPS `79.143.92.38` (sin dominio, sin SMTP y sin bucket S3):
+Hecho en el VPS `79.143.92.38` (sin dominio; SMTP de Brevo activo desde el final del día; sin bucket S3, descartado en D124):
 
 - **Repo**: `/opt/valeQR-infra`, rama `v0.1.0/release`, con la deploy key de solo lectura ya configurada. Instalados `age` (apt) y `sops` v3.13.3 (binario oficial con su suma de comprobación).
 - **Imagen de la API**: sin CI ni token de GHCR, se construye en la máquina del operador (`docker build` en `valeQR-api`, etiqueta `ghcr.io/gonzalodiazcanavate/valeqr-api:sha-<commit>`) y se carga con `docker save <imagen> | gzip | ssh deploy@<vps> 'gunzip | docker load'`; después `DEPLOY_SKIP_PULL=1 scripts/deploy.sh <tag> [prod|staging]`. Desplegada: `sha-76df7c4` (la misma para prod y staging, construida desde `release`).
@@ -59,7 +59,8 @@ Hecho en el VPS `79.143.92.38` (sin dominio, sin SMTP y sin bucket S3):
 - **Caddy sin dominio**: `compose/edge/.env` con `APP_DOMAIN=http://79.143.92.38` (el esquema `http://` desactiva TLS y sirve por el 80; ojo: la cookie de sesión es `Secure`, así que el login desde un navegador por HTTP **no** funciona hasta tener dominio con TLS) y staging en `staging.localhost` / `api.staging.localhost` (CA interna de Caddy; solo accesible desde el propio VPS con `curl -k --resolve staging.localhost:443:127.0.0.1`). `API_DOMAIN` sin definir: `/readyz` solo se comprueba dentro (`docker exec autoqr-api-1 node -e "fetch('http://127.0.0.1:3000/readyz')..."`).
 - **Web**: build de `valeQR-app` rama `snapshot` (no hay tag `v0.1.0` aún) con `web-release.sh build staging …`, enviado a staging y a prod por SSH con `web-deploy.sh` (`web-release.sh send` hace `git pull` y no admite `-i`).
 - **Tareas periódicas** (cron de `deploy`, logs en `/var/log/autoqr/` con logrotate): `host-check.sh prod` y `staging` cada 5 min, `backup.sh` a las 03:15, `docker image prune` el día 1.
-- **Sin activar**: pgBackRest (`PG_ARCHIVE_MODE=off`, falta bucket), monitorización (Kuma exige otra máquina y dominio `push.`), SMTP (`SMTP_URL` vacío; en Clouding solo sirven 2525/2587), Sentry.
+- **SMTP**: Brevo (`smtp-relay.brevo.com`) por el puerto **2525** (Clouding bloquea 25/465/587) con `SMTP_URL=smtp://<usuario>:<clave>@smtp-relay.brevo.com:2525?requireTLS=true` (usuario y clave con codificación URL; STARTTLS obligatorio) en los `.env` de producción y staging, re-cifrados con sops. `EMAIL_FROM="valeQR <gonzalodiazca@gmail.com>"` (remitente verificado en Brevo, provisional: el DKIM/SPF de `valeqr.es` es posterior). Aplicado con `up -d api worker` (`restart` no relee el `.env`). Probado: envío real desde el worker de staging, respuesta `250 2.0.0 OK: queued`.
+- **Sin activar**: monitorización (Kuma exige otra máquina y dominio `push.`), Sentry. pgBackRest queda descartado (D124): copias solo en el VPS (`backups.md`).
 - Usuario de pruebas de staging (`smoke@valeqr.es`, administrador de plataforma; contraseña solo en el equipo del operador). **No** se ha ejecutado ningún seed en producción.
 
 Cuando haya dominio: poner `APP_DOMAIN`/`API_DOMAIN`/`STAGING_*` reales en `compose/edge/.env`, `APP_PUBLIC_URL` y `EMAIL_FROM` en los `.env` (volver a cifrar), `scripts/edge.sh`, y comprobar `https://api.<dominio>/readyz`.
