@@ -64,3 +64,19 @@ Hecho en el VPS `79.143.92.38` (sin dominio; SMTP de Brevo activo desde el final
 - Usuario de pruebas de staging (`smoke@valeqr.es`, administrador de plataforma; contraseña solo en el equipo del operador). **No** se ha ejecutado ningún seed en producción.
 
 Cuando haya dominio: poner `APP_DOMAIN`/`API_DOMAIN`/`STAGING_*` reales en `compose/edge/.env`, `APP_PUBLIC_URL` y `EMAIL_FROM` en los `.env` (volver a cifrar), `scripts/edge.sh`, y comprobar `https://api.<dominio>/readyz`.
+
+## 9. Pendiente del VPS (2026-12-18)
+
+Orden recomendado. Los dominios son `app`, `api`, `staging` y `api.staging` de `valeqr.es`, con DNS en Cloudflare (plan Free, registros A en «DNS only» hacia `79.143.92.38`) y el registro en DonDominio con servidores personalizados `lee.ns.cloudflare.com` y `ollie.ns.cloudflare.com`.
+
+1. **Confirmar la propagación del DNS**: `dig +short NS valeqr.es @1.1.1.1` y el estado «Active» de la zona en Cloudflare (el dominio se registró el 2026-12-18; `.es` puede tardar horas).
+2. **Dominios en Caddy**: poner los dominios en `compose/edge/.env` (hoy `APP_DOMAIN=http://79.143.92.38`), ajustar `APP_PUBLIC_URL` y `EMAIL_FROM` en los `.env` cifrados, **recrear** Caddy (un `reload` no relee el entorno) y comprobar los certificados, `/readyz` en `api.valeqr.es` y un login real (la cookie `Secure` exige HTTPS).
+3. **Brevo**: autenticar `valeqr.es` (SPF, DKIM y DMARC en el DNS de Cloudflare) y pasar el remitente provisional (el verificado en Brevo) a `no-reply@valeqr.es`. Hoy hay clave SMTP `valeqr-prod` por el puerto 2525.
+4. **VAPID**: decidir el contacto (`VAPID_SUBJECT`, hoy `mailto:admin@valeqr.es`, buzón que puede no existir).
+5. **Restauración de copias sin probar**: ejecutar `AGE_IDENTITY=~/.valeqr-secrets/backup-age-key.txt scripts/restore-test.sh <copia>`. Requiere `age`.
+6. **Avisos de monitorización**: `BACKUP_PING_URL` vacío (nadie se entera si el backup falla) y sin Uptime Kuma (exige otra máquina o un servicio externo como Healthchecks.io o UptimeRobot).
+7. **Sentry** (opcional): cuenta en la UE, DPA, `VITE_SENTRY_DSN`, `SENTRY_DSN` y `SENTRY_CONNECT_SRC`.
+8. **CI (T120/T121)**: workflows de GitHub Actions, token de GHCR con `write:packages` y secretos `DEPLOY_*`. Hoy el despliegue es manual (`docker save | ssh | docker load`, `DEPLOY_SKIP_PULL=1`).
+9. **Tag `v0.1.0`** al cerrar versión, para reconstruir la web de producción desde él y no desde `snapshot`.
+10. **DonDominio**: la renovación está en manual y vence el 2027-12-18; activar la automática.
+11. **Copia externa (opcional)**: un `rsync` nocturno de `/srv/autoqr/backups` a otro sitio, porque las copias solo están en el VPS (D124).

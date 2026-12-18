@@ -11,6 +11,7 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 - Decisión «solo web» (ADR-018): sin app nativa ni FCM/APNs. T92 (app links) aplazada; las variables `FCM_*` de Compose y de las plantillas `.env` son provisionales y T123 las sustituye por `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (anotado en `docs/secrets.md`, `staging.md` y `stack.md`; sin cambios de configuración todavía).
 
 ### Añadido
+- Lista de pendientes del VPS en `docs/vps-bootstrap.md` §9.
 - SMTP de Brevo (puerto 2525, STARTTLS) en producción y staging y remitente provisional verificado (`docs/vps-bootstrap.md` §8, `docs/secrets.md`).
 - Primer despliegue real en el VPS sin dominio (T70, T71, T73, T74 parciales): clon, secretos con sops+age, imagen cargada con `docker load`, PostgreSQL+migraciones+API+worker+Caddy en producción y staging, web, cron de `host-check` y `backup` (`docs/vps-bootstrap.md` §8, D123).
 - Estado real del VPS de producción y nota sobre el bloqueo de SMTP saliente en `docs/vps-bootstrap.md` §7.
