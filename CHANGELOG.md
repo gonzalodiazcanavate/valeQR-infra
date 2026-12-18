@@ -5,11 +5,13 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 ## [Unreleased]
 
 ### Cambiado
+- Sin bucket S3 ni pgBackRest: las copias quedan solo en el VPS, RPO real ≤ 24 h (T73 cerrada con alcance reducido, D124; `docs/backups.md`, `index.md`, `stack.md`, `vps-bootstrap.md`).
 - Documentación de Sentry: `api` y `worker` ya lo integran (inactivo sin `SENTRY_DSN`); sin cambios de configuración (T118).
 - Push con Web Push (VAPID) en lugar de FCM: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` sustituyen a `FCM_SERVICE_ACCOUNT_JSON` y `FCM_DRY_RUN` en Compose y en las plantillas `.env` (la privada solo en `worker`; `api` recibe la pública); runbook de generación y rotación en `docs/secrets.md`. Requiere una imagen de la API con T123 (T123, RF-NTF-02).
 - Decisión «solo web» (ADR-018): sin app nativa ni FCM/APNs. T92 (app links) aplazada; las variables `FCM_*` de Compose y de las plantillas `.env` son provisionales y T123 las sustituye por `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (anotado en `docs/secrets.md`, `staging.md` y `stack.md`; sin cambios de configuración todavía).
 
 ### Añadido
+- SMTP de Brevo (puerto 2525, STARTTLS) en producción y staging y remitente provisional verificado (`docs/vps-bootstrap.md` §8, `docs/secrets.md`).
 - Primer despliegue real en el VPS sin dominio (T70, T71, T73, T74 parciales): clon, secretos con sops+age, imagen cargada con `docker load`, PostgreSQL+migraciones+API+worker+Caddy en producción y staging, web, cron de `host-check` y `backup` (`docs/vps-bootstrap.md` §8, D123).
 - Estado real del VPS de producción y nota sobre el bloqueo de SMTP saliente en `docs/vps-bootstrap.md` §7.
 - CSP de la web abierta solo al host de ingesta de Sentry UE mediante `SENTRY_CONNECT_SRC` (Caddy `edge`; vacía = `connect-src 'self'` como hasta ahora), para los errores de la web (T119, RNF-OBS-01, D121).

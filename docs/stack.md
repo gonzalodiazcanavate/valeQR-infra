@@ -6,7 +6,7 @@
 | Archivo | Para qué |
 |---|---|
 | `compose/dev.yml` | PostgreSQL 17 local con los roles reales y Mailpit: `docker compose -f compose/dev.yml up -d --wait` |
-| `compose/docker-compose.yml` | Producción: `postgres`, `migrate` (perfil `tools`), `api`, `worker`; `s3-relay` y `s3-egress` (perfil `pgbackrest`, solo con `PG_ARCHIVE_MODE=on`) |
+| `compose/docker-compose.yml` | Producción: `postgres`, `migrate` (perfil `tools`), `api`, `worker`; `s3-relay` y `s3-egress` (perfil `pgbackrest`, solo con `PG_ARCHIVE_MODE=on`; descartado en D124, no se usa) |
 | `compose/staging/` | `override.yml` sobre el anterior y plantilla de variables ([staging.md](staging.md)) |
 | `compose/edge/` | `caddy`, proxy público común a producción y staging, y sus variables (dominios, carpetas web) |
 | `compose/monitoring/` | Uptime Kuma y su proxy de latidos, para una máquina distinta del VPS ([monitoring.md](monitoring.md)) |
