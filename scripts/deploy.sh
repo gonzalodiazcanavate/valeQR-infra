@@ -59,14 +59,20 @@ check_public() {
   local domain
   domain="$(grep "^${DOMAIN_VAR}=" compose/edge/.env 2>/dev/null | cut -d= -f2- || true)"
   [ -n "$domain" ] || { echo "!! Sin ${DOMAIN_VAR} en compose/edge/.env: no se comprueba la web" >&2; return; }
+  # Un dominio con `http://` (pruebas por IP, sin TLS) se comprueba por el 80; sin esquema, por el 443.
+  local url port="443"
+  case "$domain" in
+    http://*) url="$domain"; domain="${domain#http://}"; port=80 ;;
+    *) url="https://$domain" ;;
+  esac
   for _ in $(seq 1 10); do
-    if curl -fsSk --max-time 5 --resolve "$domain:443:127.0.0.1" "https://$domain/v1/app-config" >/dev/null 2>&1; then
-      echo ">> OK: https://$domain/v1 responde"
+    if curl -fsSk --max-time 5 --resolve "$domain:$port:127.0.0.1" "$url/v1/app-config" >/dev/null 2>&1; then
+      echo ">> OK: $url/v1 responde"
       return
     fi
     sleep 2
   done
-  echo "!! https://$domain/v1/app-config no responde a través de Caddy (DNS, certificado o proxy)" >&2
+  echo "!! $url/v1/app-config no responde a través de Caddy (DNS, certificado o proxy)" >&2
 }
 
 echo ">> Comprobando salud"

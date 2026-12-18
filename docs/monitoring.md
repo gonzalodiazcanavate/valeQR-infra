@@ -1,7 +1,7 @@
 # Monitorización y gestión de errores
 
 - **Repo**: valeQR-infra · **Requisitos**: RNF-DISP-01, RNF-DISP-02, RNF-DUR-01 · **Roles implicados**: operador
-- **Estado**: preparada y ensayada en local, **sin activar** (no hay VPS, máquina de monitorización, proveedor de correo ni cuenta de Sentry).
+- **Estado**: preparada y ensayada en local, **parcial** (2026-12-18): `host-check.sh` ya corre por cron en el VPS (sin `HOST_PING_URL`: sin latido hasta tener monitor); faltan máquina de monitorización, dominio, proveedor de correo y cuenta de Sentry.
 
 ## Propósito
 Enterarse por email, antes que los usuarios, de que algo ha caído, el disco se llena o las copias han dejado de hacerse.

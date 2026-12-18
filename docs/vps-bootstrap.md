@@ -1,6 +1,6 @@
 # Preparación del VPS (runbook)
 
-- **Repo**: valeQR-infra · **Requisitos**: RNF-SEC-01 · **Estado**: guía sin ejecutar; revisar cada paso antes de aplicarlo.
+- **Repo**: valeQR-infra · **Requisitos**: RNF-SEC-01 · **Estado**: ejecutada en el VPS de producción hasta donde se puede sin dominio (§7 y §8); revisar cada paso antes de aplicarlo.
 
 Proveedor: UE (preferible España), ~2 vCPU / 4 GB / 40+ GB (ver `valeQR-docs/docs/11`). Ubuntu LTS.
 
@@ -42,3 +42,24 @@ Cron de `scripts/host-check.sh` (cada 5 min; [monitoring.md](monitoring.md)), de
 A/AAAA de `app`, `api`, `staging`, `api.staging` (y `status`, opcional; `push` apunta a la máquina de monitorización), CAA, y SPF/DKIM/DMARC del dominio de correo.
 
 **AAAA**: publicarlo solo si las redes de Docker tienen IPv6 activado. Sin él, las conexiones IPv6 llegan a Caddy con la IP de la pasarela de Docker: todos esos clientes compartirían el límite de peticiones y la auditoría registraría esa IP.
+
+## 7. Estado real del VPS de producción (2026-12-18)
+
+VPS en Clouding.io (Barcelona), Ubuntu 24.04, 2 vCPU / 4 GB / 40 GB NVMe, IP `79.143.92.38`. Hecho: usuario `deploy` con sudo y clave SSH (RSA, porque Clouding no admite ed25519; privada en el equipo del operador), `PermitRootLogin no` y sin contraseñas (`/etc/ssh/sshd_config.d/10-valeqr.conf`), `ufw` (22, 80, 443/tcp, 443/udp), `fail2ban`, `unattended-upgrades`, Docker y directorios `/srv/autoqr*`. Además hay un firewall del proveedor (`valeqr-web`) con los mismos puertos. Pendiente: dominio y DNS (§6). El resto (repo, secretos, despliegue, cron) está en §8.
+
+**Correo saliente**: Clouding bloquea por defecto la salida a los puertos 25, 465 y 587 (comprobado desde el VPS). Está abierta la 2525 (Brevo) y la 2587 (Resend). Usa un SMTP transaccional con puerto alternativo (`SMTP_PORT=2525`, o `2587` con Resend), o pide al soporte de Clouding que desbloquee el 587.
+
+## 8. Primer despliegue sin dominio (2026-12-18)
+
+Hecho en el VPS `79.143.92.38` (sin dominio, sin SMTP y sin bucket S3):
+
+- **Repo**: `/opt/valeQR-infra`, rama `v0.1.0/release`, con la deploy key de solo lectura ya configurada. Instalados `age` (apt) y `sops` v3.13.3 (binario oficial con su suma de comprobación).
+- **Imagen de la API**: sin CI ni token de GHCR, se construye en la máquina del operador (`docker build` en `valeQR-api`, etiqueta `ghcr.io/gonzalodiazcanavate/valeqr-api:sha-<commit>`) y se carga con `docker save <imagen> | gzip | ssh deploy@<vps> 'gunzip | docker load'`; después `DEPLOY_SKIP_PULL=1 scripts/deploy.sh <tag> [prod|staging]`. Desplegada: `sha-76df7c4` (la misma para prod y staging, construida desde `release`).
+- **Secretos**: generados en el VPS (`openssl rand`, par VAPID con la imagen) en `compose/.env` y `compose/staging/.env` (600, no versionados), distintos por entorno. Cifrados con sops en `secrets/{prod,staging}.env.enc` y `.sops.yaml` (ambos en `.git/info/exclude` del VPS: no se versionan; la copia cifrada vive también en el equipo del operador). Clave age de sops: `~/.config/sops/age/keys.txt` en el VPS y copia en `~/.valeqr-secrets/` del operador. Clave age de **backups**: generada y retirada del VPS; solo el operador la tiene (`~/.valeqr-secrets/backup-age-key.txt`), en el VPS solo su pública (`BACKUP_AGE_RECIPIENT`).
+- **Caddy sin dominio**: `compose/edge/.env` con `APP_DOMAIN=http://79.143.92.38` (el esquema `http://` desactiva TLS y sirve por el 80; ojo: la cookie de sesión es `Secure`, así que el login desde un navegador por HTTP **no** funciona hasta tener dominio con TLS) y staging en `staging.localhost` / `api.staging.localhost` (CA interna de Caddy; solo accesible desde el propio VPS con `curl -k --resolve staging.localhost:443:127.0.0.1`). `API_DOMAIN` sin definir: `/readyz` solo se comprueba dentro (`docker exec autoqr-api-1 node -e "fetch('http://127.0.0.1:3000/readyz')..."`).
+- **Web**: build de `valeQR-app` rama `snapshot` (no hay tag `v0.1.0` aún) con `web-release.sh build staging …`, enviado a staging y a prod por SSH con `web-deploy.sh` (`web-release.sh send` hace `git pull` y no admite `-i`).
+- **Tareas periódicas** (cron de `deploy`, logs en `/var/log/autoqr/` con logrotate): `host-check.sh prod` y `staging` cada 5 min, `backup.sh` a las 03:15, `docker image prune` el día 1.
+- **Sin activar**: pgBackRest (`PG_ARCHIVE_MODE=off`, falta bucket), monitorización (Kuma exige otra máquina y dominio `push.`), SMTP (`SMTP_URL` vacío; en Clouding solo sirven 2525/2587), Sentry.
+- Usuario de pruebas de staging (`smoke@valeqr.es`, administrador de plataforma; contraseña solo en el equipo del operador). **No** se ha ejecutado ningún seed en producción.
+
+Cuando haya dominio: poner `APP_DOMAIN`/`API_DOMAIN`/`STAGING_*` reales en `compose/edge/.env`, `APP_PUBLIC_URL` y `EMAIL_FROM` en los `.env` (volver a cifrar), `scripts/edge.sh`, y comprobar `https://api.<dominio>/readyz`.
