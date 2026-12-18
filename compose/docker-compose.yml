@@ -129,7 +129,7 @@ services:
       REDEMPTION_USER_RATE_LIMIT_MAX: ${REDEMPTION_USER_RATE_LIMIT_MAX:-60}
       # Web Push (T123): la API solo publica la clave pública (/v1/app-config); la privada es solo del worker.
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
-      # Errores a Sentry: la API aún no lo integra (docs/monitoring.md). Sin DSN, desactivado.
+      # Errores a Sentry (T118; docs/monitoring.md). Sin DSN, desactivado.
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
     depends_on:
