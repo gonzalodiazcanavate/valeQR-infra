@@ -1,6 +1,6 @@
 # Preparación del VPS (runbook)
 
-- **Repo**: valeQR-infra · **Requisitos**: RNF-SEC-01 · **Estado**: ejecutada en el VPS de producción hasta donde se puede sin dominio (§7 y §8); revisar cada paso antes de aplicarlo.
+- **Repo**: valeQR-infra · **Requisitos**: RNF-SEC-01 · **Estado**: ejecutada en el VPS de producción, con dominio y TLS (§7, §8 y §9); revisar cada paso antes de aplicarlo.
 
 Proveedor: UE (preferible España), ~2 vCPU / 4 GB / 40+ GB (ver `valeQR-docs/docs/11`). Ubuntu LTS.
 
@@ -45,7 +45,7 @@ A/AAAA de `app`, `api`, `staging`, `api.staging` (y `status`, opcional; `push` a
 
 ## 7. Estado real del VPS de producción (2026-12-18)
 
-VPS en Clouding.io (Barcelona), Ubuntu 24.04, 2 vCPU / 4 GB / 40 GB NVMe, IP `79.143.92.38`. Hecho: usuario `deploy` con sudo y clave SSH (RSA, porque Clouding no admite ed25519; privada en el equipo del operador), `PermitRootLogin no` y sin contraseñas (`/etc/ssh/sshd_config.d/10-valeqr.conf`), `ufw` (22, 80, 443/tcp, 443/udp), `fail2ban`, `unattended-upgrades`, Docker y directorios `/srv/autoqr*`. Además hay un firewall del proveedor (`valeqr-web`) con los mismos puertos. Pendiente: dominio y DNS (§6). El resto (repo, secretos, despliegue, cron) está en §8.
+VPS en Clouding.io (Barcelona), Ubuntu 24.04, 2 vCPU / 4 GB / 40 GB NVMe, IP `79.143.92.38`. Hecho: usuario `deploy` con sudo y clave SSH (RSA, porque Clouding no admite ed25519; privada en el equipo del operador), `PermitRootLogin no` y sin contraseñas (`/etc/ssh/sshd_config.d/10-valeqr.conf`), `ufw` (22, 80, 443/tcp, 443/udp), `fail2ban`, `unattended-upgrades`, Docker y directorios `/srv/autoqr*`. Además hay un firewall del proveedor (`valeqr-web`) con los mismos puertos. Dominio y DNS: hechos (§9). El resto (repo, secretos, despliegue, cron) está en §8.
 
 **Correo saliente**: Clouding bloquea por defecto la salida a los puertos 25, 465 y 587 (comprobado desde el VPS). Está abierta la 2525 (Brevo) y la 2587 (Resend). Usa un SMTP transaccional con puerto alternativo (`SMTP_PORT=2525`, o `2587` con Resend), o pide al soporte de Clouding que desbloquee el 587.
 
@@ -63,16 +63,18 @@ Hecho en el VPS `79.143.92.38` (sin dominio; SMTP de Brevo activo desde el final
 - **Sin activar**: monitorización (Kuma exige otra máquina y dominio `push.`), Sentry. pgBackRest queda descartado (D124): copias solo en el VPS (`backups.md`).
 - Usuario de pruebas de staging (`smoke@valeqr.es`, administrador de plataforma; contraseña solo en el equipo del operador). **No** se ha ejecutado ningún seed en producción.
 
-Cuando haya dominio: poner `APP_DOMAIN`/`API_DOMAIN`/`STAGING_*` reales en `compose/edge/.env`, `APP_PUBLIC_URL` y `EMAIL_FROM` en los `.env` (volver a cifrar), `scripts/edge.sh`, y comprobar `https://api.<dominio>/readyz`.
+(Hecho en §9.) Cuando haya dominio: poner `APP_DOMAIN`/`API_DOMAIN`/`STAGING_*` reales en `compose/edge/.env`, `APP_PUBLIC_URL` y `EMAIL_FROM` en los `.env` (volver a cifrar), `scripts/edge.sh`, y comprobar `https://api.<dominio>/readyz`.
 
-## 9. Pendiente del VPS (2026-12-18)
+## 9. Dominio, TLS y correo (2026-12-18, hecho) y pendiente del VPS
 
-Orden recomendado. Los dominios son `app`, `api`, `staging` y `api.staging` de `valeqr.es`, con DNS en Cloudflare (plan Free, registros A en «DNS only» hacia `79.143.92.38`) y el registro en DonDominio con servidores personalizados `lee.ns.cloudflare.com` y `ollie.ns.cloudflare.com`.
+**Hecho (2026-12-18, D125)**: DNS en Cloudflare activo; `compose/edge/.env` con `app.valeqr.es`, `api.valeqr.es`, `staging.valeqr.es` y `api.staging.valeqr.es` (Caddy recreado, no recargado); certificados de Let's Encrypt emitidos para los cuatro hosts (ECDSA, caducan el 2027-03-18; Caddy renueva solo), HTTP→HTTPS con 308, HTTP/2 y `alt-svc: h3` anunciado (UDP 443 abierto en `ufw` y en el firewall del proveedor); `APP_PUBLIC_URL` y `VAPID_SUBJECT=mailto:no-reply@valeqr.es` en los `.env` cifrados; `CORS_ORIGINS` vacío (la web usa `/v1` en su propio dominio). Brevo: dominio `valeqr.es` autenticado (brevo-code, DKIM `brevo1`/`brevo2` como CNAME, DMARC `p=none` con `rua` de Brevo y SPF `v=spf1 include:spf.brevo.com ~all`, todos en «DNS only») y remitente `no-reply@valeqr.es` dado de alta; `EMAIL_FROM="valeQR <no-reply@valeqr.es>"` en producción y staging, con envío real entregado (log de Brevo). Login real en `https://staging.valeqr.es` (cookie `Secure`) verificado con el administrador de pruebas.
 
-1. **Confirmar la propagación del DNS**: `dig +short NS valeqr.es @1.1.1.1` y el estado «Active» de la zona en Cloudflare (el dominio se registró el 2026-12-18; `.es` puede tardar horas).
-2. **Dominios en Caddy**: poner los dominios en `compose/edge/.env` (hoy `APP_DOMAIN=http://79.143.92.38`), ajustar `APP_PUBLIC_URL` y `EMAIL_FROM` en los `.env` cifrados, **recrear** Caddy (un `reload` no relee el entorno) y comprobar los certificados, `/readyz` en `api.valeqr.es` y un login real (la cookie `Secure` exige HTTPS).
-3. **Brevo**: autenticar `valeqr.es` (SPF, DKIM y DMARC en el DNS de Cloudflare) y pasar el remitente provisional (el verificado en Brevo) a `no-reply@valeqr.es`. Hoy hay clave SMTP `valeqr-prod` por el puerto 2525.
-4. **VAPID**: decidir el contacto (`VAPID_SUBJECT`, hoy `mailto:admin@valeqr.es`, buzón que puede no existir).
+**Primer administrador de producción** (no se ha sembrado nada en producción; hoy no hay ninguno, `users.is_platform_admin` = 0): en el VPS, `read -rs PW; docker exec -e BOOTSTRAP_EMAIL=‹correo› -e BOOTSTRAP_NAME='‹nombre›' -e BOOTSTRAP_PASSWORD="$PW" autoqr-api-1 node dist/db/create-admin-cli.js` (contraseña de 10+ caracteres, por entorno y no por argumento; idempotente: repetirlo cambia la contraseña). El contenedor de la API solo trae `DATABASE_URL` (rol de la aplicación): si el alta falla por permisos, pasar además `-e MIGRATION_DATABASE_URL=‹url del superusuario›`. Alternativa: `ADMIN_EMAIL`/`ADMIN_PASSWORD` temporales en el `.env` de producción y recrear `api` (seed de arranque, `valeQR-api/docs/data-and-tenancy.md`), quitando la contraseña después. Primer acceso: iniciar sesión en `https://app.valeqr.es` y dar de alta MFA (obligatorio para `/v1/platform/*`).
+
+Pendiente, en orden recomendado. Los dominios son `app`, `api`, `staging` y `api.staging` de `valeqr.es`, con DNS en Cloudflare (plan Free, registros A en «DNS only» hacia `79.143.92.38`) y el registro en DonDominio con servidores personalizados `lee.ns.cloudflare.com` y `ollie.ns.cloudflare.com`.
+
+
+1. ~~DNS, dominios en Caddy, Brevo y VAPID~~ (hechos, arriba). **VAPID_SUBJECT** apunta a `no-reply@valeqr.es`, que no tiene buzón: si se quiere un contacto real, cambiarlo por un buzón que exista.
 5. **Restauración de copias sin probar**: ejecutar `AGE_IDENTITY=~/.valeqr-secrets/backup-age-key.txt scripts/restore-test.sh <copia>`. Requiere `age`.
 6. **Avisos de monitorización**: `BACKUP_PING_URL` vacío (nadie se entera si el backup falla) y sin Uptime Kuma (exige otra máquina o un servicio externo como Healthchecks.io o UptimeRobot).
 7. **Sentry** (opcional): cuenta en la UE, DPA, `VITE_SENTRY_DSN`, `SENTRY_DSN` y `SENTRY_CONNECT_SRC`.

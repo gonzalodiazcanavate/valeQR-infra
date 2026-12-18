@@ -22,7 +22,7 @@ Enterarse por email, antes que los usuarios, de que algo ha caído, el disco se 
 - **Alternativa sin máquina propia**: un servicio externo con comprobaciones HTTP y latidos (UptimeRobot, Better Stack, healthchecks.io solo para latidos). Las variables `*_PING_URL` admiten cualquier URL que se llame con GET.
 
 ### Puesta en marcha (operador)
-1. DNS: registro A de `push.autoqr.com` a la máquina de monitorización; firewall con 22, 80 y 443 ([vps-bootstrap.md](vps-bootstrap.md) §1–3).
+1. DNS: registro A de `push.valeqr.es` a la máquina de monitorización; firewall con 22, 80 y 443 ([vps-bootstrap.md](vps-bootstrap.md) §1–3).
 2. En ella, con el repo clonado:
    ```bash
    cp compose/monitoring/env.example compose/monitoring/.env   # ajustar KUMA_PUSH_DOMAIN
@@ -38,11 +38,11 @@ Intervalo 60 s y 2 reintentos (avisa con la caída > 2 min). Activar *Certificat
 
 | Nombre | URL | Tipo y condición |
 |---|---|---|
-| API viva | `https://api.autoqr.com/healthz` | HTTP, 200 |
-| API y BD | `https://api.autoqr.com/readyz` | HTTP, 200 (503 si no hay BD) |
-| Web | `https://app.autoqr.com/` | Palabra clave `<div id="root">` |
-| Web → API | `https://app.autoqr.com/v1/app-config` | Palabra clave `min_app_version` |
-| Staging (opcional) | `https://api.staging.autoqr.com/readyz` y `https://staging.autoqr.com/` | Como las de producción |
+| API viva | `https://api.valeqr.es/healthz` | HTTP, 200 |
+| API y BD | `https://api.valeqr.es/readyz` | HTTP, 200 (503 si no hay BD) |
+| Web | `https://app.valeqr.es/` | Palabra clave `<div id="root">` |
+| Web → API | `https://app.valeqr.es/v1/app-config` | Palabra clave `min_app_version` |
+| Staging (opcional) | `https://api.staging.valeqr.es/readyz` y `https://staging.valeqr.es/` | Como las de producción |
 
 `/healthz` y `/readyz` **solo en el dominio de la API**: en el de la web devuelven `index.html` con 200 y el monitor estaría siempre verde.
 

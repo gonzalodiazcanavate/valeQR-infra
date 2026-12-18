@@ -1,6 +1,6 @@
 # Staging
 
-- **Repo**: valeQR-infra · **Estado**: preparado y ensayado en local; **desplegado en el VPS sin dominio** (2026-12-18, ver [vps-bootstrap.md](vps-bootstrap.md) §8; solo accesible desde el propio VPS hasta tener DNS) · **Requisitos**: RNF-DISP-02
+- **Repo**: valeQR-infra · **Estado**: preparado y ensayado en local; **desplegado en el VPS y público en `https://staging.valeqr.es`** (2026-12-18, ver [vps-bootstrap.md](vps-bootstrap.md) §8 y §9; certificado de Let's Encrypt, correo por Brevo con `no-reply@valeqr.es`, login real verificado) · **Requisitos**: RNF-DISP-02
 
 Entorno para probar lo fusionado en `v‹ver›/snapshot` antes de producción. Comparte VPS con ella, pero no datos ni claves.
 
@@ -22,7 +22,7 @@ Entorno para probar lo fusionado en `v‹ver›/snapshot` antes de producción. 
 ## Primera puesta en marcha (operador, en este orden)
 Requisitos: VPS preparado ([vps-bootstrap.md](vps-bootstrap.md)) y dominio registrado.
 
-1. **DNS**: registros A de `staging.autoqr.com` y `api.staging.autoqr.com` al VPS (sobre AAAA, ver vps-bootstrap §6).
+1. **DNS** (hecho en Cloudflare, «DNS only»): registros A de `staging.valeqr.es` y `api.staging.valeqr.es` al VPS (sobre AAAA, ver vps-bootstrap §6).
 2. **Imagen de la API desde snapshot** (en la máquina del operador; no hay CI):
    ```bash
    cd valeQR-api && git checkout v0.1.0/snapshot && git pull --ff-only
@@ -53,7 +53,7 @@ Requisitos: VPS preparado ([vps-bootstrap.md](vps-bootstrap.md)) y dominio regis
    unset BOOTSTRAP_PASSWORD
    ```
    Al entrar hay que dar de alta el MFA para usar las pantallas de plataforma.
-6. **Comprobar**: `https://api.staging.autoqr.com/readyz`, `https://staging.autoqr.com/v1/app-config` e iniciar sesión en la web.
+6. **Comprobar**: `https://api.staging.valeqr.es/readyz`, `https://staging.valeqr.es/v1/app-config` e iniciar sesión en la web.
 
 ## Día a día
 - **Desplegar una versión nueva**: paso 2 y después el workflow *Deploy API (staging)* con el tag, o `git pull --ff-only && scripts/deploy.sh <tag> staging` en el VPS.
