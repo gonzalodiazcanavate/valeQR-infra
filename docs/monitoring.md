@@ -12,7 +12,7 @@ Enterarse por email, antes que los usuarios, de que algo ha caído, el disco se 
 | Disco, contenedores y worker | `scripts/host-check.sh` (cron en el VPS) + latido | Listo |
 | Archivado WAL | `scripts/pgbackrest.sh check` + `PGBACKREST_PING_URL` | Listo (con el archivado activo) |
 | Copia diaria | `scripts/backup.sh` + `BACKUP_PING_URL` | Listo |
-| Errores de la aplicación | Sentry SaaS, región UE | **Solo las variables**: `api`, `worker` y `app` aún no lo integran |
+| Errores de la aplicación | Sentry SaaS, región UE | `api` y `worker` ya lo integran (T118, inactivo sin DSN); `app` solo las variables |
 
 ## Uptime Kuma (`compose/monitoring/`)
 - **En otra máquina** (VPS mínimo de otro proveedor o centro de datos, o un equipo propio siempre encendido con IP pública). En el VPS de producción, una caída suya no avisaría.
@@ -69,7 +69,7 @@ Con staging desplegado, `scripts/host-check.sh staging` y su propio latido (`HOS
 Al recibir el aviso: mirar el final de ese log. Disco: `df -h`, `docker system df`, `docker image prune`, y el WAL sin archivar ([backups.md](backups.md#vigilar)).
 
 ## Sentry
-Variables preparadas; **sin efecto hasta que `api` y `app` integren el SDK** (tareas aparte, aún sin crear).
+`api` y `worker` integran el SDK desde T118 (inactivo sin DSN); `app` (T119) solo tiene la variable, sin efecto aún.
 
 | Variable | Dónde | Notas |
 |---|---|---|
@@ -79,7 +79,7 @@ Variables preparadas; **sin efecto hasta que `api` y `app` integren el SDK** (ta
 
 Operador: crear la cuenta en la **región UE** (el DSN termina en `.de.sentry.io`), un proyecto para `api`/`worker` y otro para `app`, firmar el DPA, activar el filtrado de datos en el servidor (*Security & Privacy*: *Data Scrubber*, no guardar IP) y alertas por email de errores nuevos y picos.
 
-Requisitos para la integración en código:
+Requisitos para la integración en código (cumplidos en `api` y `worker`, ver `valeQR-api/docs/foundation.md`; opcionales `SENTRY_RELEASE` y `SENTRY_TRACES_SAMPLE_RATE`, sin trazas por defecto):
 - Desactivado si no hay DSN. `sendDefaultPii: false`; sin cuerpos, cabeceras, cookies, parámetros de URL (llevan tokens de invitación y contraseña) ni emails; identificar por `user_id`/`org_id` como mucho. Sin grabación de sesiones (`valeQR-docs`: seguridad y política de privacidad).
 - En `app`, la CSP del Caddyfile (`connect-src 'self'`) **bloquea** el envío: añadir el origen de ingesta de Sentry o usar un túnel por `/v1`.
 - Los errores salen por la red `edge`, que `api` y `worker` ya tienen.
@@ -100,3 +100,4 @@ Stack de producción (`deploy.sh`, con la imagen de API construida en local) y `
 | Fecha | Cambio | PR |
 |---|---|---|
 | 2026-12-14 | Uptime Kuma, `host-check.sh`, variables de Sentry (T74) | — |
+| 2026-12-18 | `api` y `worker` integran Sentry (T118) | — |
