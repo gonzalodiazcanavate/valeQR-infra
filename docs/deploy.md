@@ -2,6 +2,8 @@
 
 - **Repo**: valeQR-infra · **Requisitos**: RNF-DISP-02
 
+> Dominios reales (`valeqr.es`): `compose/edge/.env` con `APP_DOMAIN=app.valeqr.es`, `API_DOMAIN=api.valeqr.es` y los de staging; tras cambiarlo, **recrear** Caddy (`docker compose --project-directory compose/edge -f compose/edge/docker-compose.yml up -d --force-recreate caddy`): un `reload` no relee el entorno.
+
 ## API (`scripts/deploy.sh <tag> [prod|staging]`)
 Se ejecuta en el VPS, en la raíz del repo, con el `.env` del entorno presente (por defecto producción: `compose/.env`) y `compose/edge/.env` (dominios). Staging: [staging.md](staging.md).
 
