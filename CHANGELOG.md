@@ -4,6 +4,8 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-19
+
 ### Cambiado
 - Dominio real `valeqr.es`: Caddy sirve `app.`, `api.`, `staging.` y `api.staging.valeqr.es` con TLS de Let's Encrypt; `APP_PUBLIC_URL`, `VAPID_SUBJECT` y `EMAIL_FROM` (`no-reply@valeqr.es`, dominio autenticado en Brevo con SPF, DKIM y DMARC) actualizados; plantillas `.env` con el dominio y la marca valeQR (T70, T71, D125; `docs/vps-bootstrap.md` §9, `docs/staging.md`).
 - Sin bucket S3 ni pgBackRest: las copias quedan solo en el VPS, RPO real ≤ 24 h (T73 cerrada con alcance reducido, D124; `docs/backups.md`, `index.md`, `stack.md`, `vps-bootstrap.md`).
