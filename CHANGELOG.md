@@ -4,6 +4,8 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-19
+
 ### Cambiado
 - El VPS pasa a clonar `v1.0.0/release` y la web se reconstruye desde el tag `v0.1.0` (producción) y `v1.0.0/snapshot` (staging).
 
