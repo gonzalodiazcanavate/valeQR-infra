@@ -4,6 +4,9 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Cambiado
+- `v1.0.0` cerrada y etiquetada; el VPS pasa a clonar `v1.0.1/release` y la web de producción sale del tag `v1.0.0`.
+
 ## [1.0.0] - 2026-12-19
 
 ### Cambiado
