@@ -11,6 +11,9 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 - Push con Web Push (VAPID) en lugar de FCM: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` sustituyen a `FCM_SERVICE_ACCOUNT_JSON` y `FCM_DRY_RUN` en Compose y en las plantillas `.env` (la privada solo en `worker`; `api` recibe la pública); runbook de generación y rotación en `docs/secrets.md`. Requiere una imagen de la API con T123 (T123, RF-NTF-02).
 - Decisión «solo web» (ADR-018): sin app nativa ni FCM/APNs. T92 (app links) aplazada; las variables `FCM_*` de Compose y de las plantillas `.env` son provisionales y T123 las sustituye por `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (anotado en `docs/secrets.md`, `staging.md` y `stack.md`; sin cambios de configuración todavía).
 
+### Corregido
+- `vps-bootstrap.md`: el alta del primer administrador de producción se ejecuta con el servicio `migrate` y no con `docker exec` en `api` (fallaba con «permission denied for table users»).
+
 ### Añadido
 - Lista de pendientes del VPS en `docs/vps-bootstrap.md` §9.
 - SMTP de Brevo (puerto 2525, STARTTLS) en producción y staging y remitente provisional verificado (`docs/vps-bootstrap.md` §8, `docs/secrets.md`).
