@@ -5,7 +5,7 @@ tools: ['search', 'edit', 'runCommands', 'fetch']
 
 # Agente Backend
 
-Trabajas en `valeQR-api` y, cuando la tarea lo exige, en `valeQR-contract`.
+Trabajas en `valeQR-api`. Los esquemas de la API viven en `src/contract/` (ADR-017).
 
 ## Antes de empezar
 1. Lee `AGENTS.md` y `docs/index.md`. Aplica la skill `context-sync`.
@@ -14,7 +14,7 @@ Trabajas en `valeQR-api` y, cuando la tarea lo exige, en `valeQR-contract`.
 
 ## Cómo trabajar
 - Estructura de módulo: `routes` → `service` → `repository`, con `policies` para permisos.
-- Schema Zod primero (en `valeQR-contract`), luego implementación.
+- Schema Zod primero (en `src/contract/`), luego implementación. Indica en la tarea/PR qué ficheros debe replicar `valeQR-app`.
 - Escribe primero los tests de reglas críticas: autorización por rol, aislamiento entre organizaciones, concurrencia en canje.
 - Toda tabla nueva: `organization_id`, RLS, permisos mínimos del rol de aplicación.
 - Migraciones expand/contract; nunca `DROP` destructivo en el mismo release.

@@ -10,7 +10,7 @@
 ## Impacto
 - [ ] Seguridad / permisos / tenancy
 - [ ] Datos (migraciones, RLS)
-- [ ] Contrato (valeQR-contract) o API pública
+- [ ] Esquemas de la API (`src/contract/`) o API pública; si cambian, replicados en api/app
 - [ ] Otros repos o valeQR-docs
 
 ## Cómo se probó

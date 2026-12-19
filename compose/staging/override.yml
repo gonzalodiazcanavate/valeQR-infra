@@ -1,0 +1,26 @@
+# Staging: se aplica ENCIMA de compose/docker-compose.yml (lo hace scripts/deploy.sh <tag> staging).
+# Proyecto Compose propio (contenedores, volúmenes, redes y BD separados de producción) y menos memoria.
+name: autoqr-staging
+
+services:
+  postgres:
+    mem_limit: 384m
+    # Staging no tiene copias: sin archivado WAL aunque el .env lo pida (si no, el WAL llenaría el disco).
+    command: !override [postgres]
+  api:
+    mem_limit: 256m
+    environment:
+      SENTRY_ENVIRONMENT: staging
+    networks:
+      proxy:
+        # !override: sin él se sumaría el alias `api-prod` y Caddy mezclaría producción y staging.
+        aliases: !override [api-staging]
+  worker:
+    mem_limit: 256m
+    environment:
+      SENTRY_ENVIRONMENT: staging
+
+networks:
+  proxy: !override
+    name: autoqr-proxy-staging
+    external: true

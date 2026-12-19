@@ -1,0 +1,84 @@
+name: Deploy Web
+
+# Construye la web desde valeQR-app y la despliega. Solo a mano: no hay CI que genere el artefacto ni lance
+# este workflow al fusionar o etiquetar (ver docs/deploy.md).
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Entorno'
+        type: choice
+        options: [staging, prod]
+        default: staging
+        required: true
+      ref:
+        description: 'staging: v<ver>/snapshot · prod: tag v<ver> (de valeQR-app)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: deploy-web-${{ inputs.target }}
+
+jobs:
+  # Sin environment: el build ejecuta código de dependencias y no debe ver la clave SSH del VPS.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: gonzalodiazcanavate/valeQR-app
+          path: app
+          # Deploy key de solo lectura de valeQR-app (secreto del repositorio valeQR-infra).
+          ssh-key: ${{ secrets.APP_DEPLOY_KEY }}
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: app/.nvmrc
+      - name: Construir
+        env:
+          APP_DIR: app
+          TARGET: ${{ inputs.target }}
+          REF: ${{ inputs.ref }}
+          # Variable (no secreto: acaba en el JavaScript público) del repositorio. Sin definir = sin Sentry.
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+        run: scripts/web-release.sh build "$TARGET" "$REF" dist.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: dist.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # "production" debe tener reviewers obligatorios: es la aprobación previa al despliegue.
+    environment: ${{ inputs.target == 'prod' && 'production' || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-dist
+      - name: Preparar SSH
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'IdentityFile ~/.ssh/id_deploy\n' > ~/.ssh/config
+      - name: Desplegar
+        env:
+          TARGET: ${{ inputs.target }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: scripts/web-release.sh send "$TARGET" dist.tar.gz "$DEPLOY_USER@$HOST"

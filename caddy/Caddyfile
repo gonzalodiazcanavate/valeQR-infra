@@ -1,41 +1,97 @@
-# Sitio web (SPA) y API. Los dominios llegan por variables de entorno (APP_DOMAIN, API_DOMAIN).
-# TLS automático (Let's Encrypt) y HTTP/3 por defecto.
+# Sitios web (SPA) y API de producción y staging. Los dominios llegan por variables de entorno
+# (compose/edge/docker-compose.yml). TLS automático (Let's Encrypt) y HTTP/3 por defecto.
 
-{$APP_DOMAIN} {
-	root * /srv/web/current
+# Web. Argumentos: carpeta de la web y API del entorno.
+(web) {
 	encode zstd gzip
+	header -Server
 
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options "nosniff"
-		Referrer-Policy "no-referrer"
-		Permissions-Policy "camera=(self), geolocation=(), microphone=()"
-		Content-Security-Policy "default-src 'self'; connect-src 'self' https://{$API_DOMAIN}; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-		-Server
+	# La SPA llama a /v1 en su propio dominio (mismo origen: sin CORS y con las cookies de sesión y CSRF).
+	# Los bloques `handle` son excluyentes: sin ellos, `try_files` reescribiría /v1 a index.html.
+	handle /v1/events {
+		import events {args[1]}
 	}
 
-	# Enlaces profundos de la app móvil (assetlinks.json / apple-app-site-association).
-	@aasa path /.well-known/apple-app-site-association
-	header @aasa Content-Type application/json
+	handle /v1/* {
+		import proxy {args[1]}
+	}
 
-	# Los assets con hash son inmutables; index.html nunca se cachea.
-	@assets path /assets/*
-	header @assets Cache-Control "public, max-age=31536000, immutable"
-	@index path / /index.html
-	header @index Cache-Control "no-cache"
+	handle {
+		root * {args[0]}
 
-	try_files {path} /index.html
-	file_server
+		# CSP: `connect-src` admite además el host de ingesta de Sentry si SENTRY_CONNECT_SRC está definida (vacía = solo 'self').
+		header {
+			Strict-Transport-Security "max-age=31536000; includeSubDomains"
+			X-Content-Type-Options "nosniff"
+			Referrer-Policy "no-referrer"
+			Permissions-Policy "camera=(self), geolocation=(), microphone=()"
+			Content-Security-Policy "default-src 'self'; connect-src 'self' {$SENTRY_CONNECT_SRC:}; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		}
+
+		# Enlaces profundos de la app móvil (assetlinks.json / apple-app-site-association).
+		@aasa path /.well-known/apple-app-site-association
+		header @aasa Content-Type application/json
+
+		# Los assets con hash son inmutables; el resto (index.html, también en rutas de la SPA) se revalida.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@noassets not path /assets/*
+		header @noassets Cache-Control "no-cache"
+
+		try_files {path} /index.html
+		file_server
+	}
 }
 
-{$API_DOMAIN} {
-	encode zstd gzip
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		-Server
-	}
-	reverse_proxy api:3000 {
+# Proxy a la API. X-Forwarded-For lleva solo la IP real del cliente (la API confía en él: TRUST_PROXY).
+# Caddy ya descarta las cabeceras X-Forwarded-* que envíe un cliente mientras no se configure `trusted_proxies`.
+(proxy) {
+	reverse_proxy {args[0]} {
 		health_uri /healthz
 		health_interval 15s
 	}
+}
+
+# Eventos en tiempo real (SSE, `GET /v1/events`): respuesta que no acaba. `flush_interval -1` reenvía cada trama al
+# instante (sin búfer); la API ya responde `Cache-Control: no-transform`, con lo que `encode` no la comprime. Caddy no
+# impone tiempo máximo a la respuesta (la API cierra cada stream a los 15 min y el cliente reconecta).
+(events) {
+	reverse_proxy {args[0]} {
+		flush_interval -1
+		health_uri /healthz
+		health_interval 15s
+	}
+}
+
+# Dominio propio de la API (app móvil y monitorización).
+(api) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	handle /v1/events {
+		import events {args[0]}
+	}
+	handle {
+		import proxy {args[0]}
+	}
+}
+
+{$APP_DOMAIN} {
+	import web /srv/web/current api-prod:3000
+}
+
+{$API_DOMAIN} {
+	import api api-prod:3000
+}
+
+{$STAGING_APP_DOMAIN} {
+	header X-Robots-Tag "noindex, nofollow"
+	import web /srv/web-staging/current api-staging:3000
+}
+
+{$STAGING_API_DOMAIN} {
+	header X-Robots-Tag "noindex, nofollow"
+	import api api-staging:3000
 }
