@@ -4,6 +4,14 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-21
+
+### Añadido
+- `SESSION_SHORT_TTL_DAYS` (1): duración de la sesión sin «Recuérdame»; `SESSION_TTL_DAYS` (30) queda para cuando se marca.
+
+### Cambiado
+- `v1.0.1` cerrada y etiquetada; el VPS pasa a clonar `v1.0.2/release`.
+
 ## [1.0.1] - 2026-12-19
 
 ### Cambiado
