@@ -4,6 +4,9 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Cambiado
+- `v1.0.2` cerrada y etiquetada; el VPS pasa a clonar `v1.1.0/release`.
+
 ## [1.0.2] - 2026-12-21
 
 ### Añadido
