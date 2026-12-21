@@ -4,6 +4,12 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Añadido
+- Sitio estático de `valeqr.es` en Caddy (`SITE_DOMAIN`, `SITE_ROOT`; inactivo por defecto; `www` → 301 al apex; 404 real, CSP, HSTS y caché inmutable para `/_astro/*`) y scripts `site-release.sh` / `site-deploy.sh` (producción desde tag, despliegue atómico) (T135).
+
+### Seguridad
+- `X-Robots-Tag: noindex, nofollow` en la SPA de producción (`APP_DOMAIN`), sin tocar `/v1/*` (N9, T135).
+
 ### Cambiado
 - `v1.0.2` cerrada y etiquetada; el VPS pasa a clonar `v1.1.0/release`; producción desplegada con la API `v1.0.2` y la web `v1.1.0`.
 
