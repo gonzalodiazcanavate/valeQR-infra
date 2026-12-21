@@ -19,6 +19,10 @@
 	handle {
 		root * {args[0]}
 
+		# La SPA no tiene contenido indexable y no debe competir con el sitio público (valeqr.es). Va aquí y no en el sitio
+		# para no tocar `/v1/*` (la API); `X-Robots-Tag` no cambia el resto de cabeceras (N9).
+		header X-Robots-Tag "noindex, nofollow"
+
 		# CSP: `connect-src` admite además el host de ingesta de Sentry si SENTRY_CONNECT_SRC está definida (vacía = solo 'self').
 		header {
 			Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -40,6 +44,48 @@
 
 		try_files {path} /index.html
 		file_server
+	}
+}
+
+# Sitio público estático (valeqr.es, repo valeQR-public). Argumento: carpeta servida (symlink `current`).
+# No hay SPA: sin `try_files … /index.html`, una ruta que no existe responde 404 real con la página /404.html.
+# Los directorios sin barra final se redirigen a la canónica con barra (`file_server` lo hace solo; 308).
+(site) {
+	root * {args[0]}
+	encode zstd gzip
+
+	import site_headers
+
+	# Assets con hash (/_astro/*; /fonts/* por si se añaden fuentes sin hash) inmutables; el resto (HTML, og/, sitemap...) se revalida.
+	@immutable path /_astro/* /fonts/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+	@revalidate not path /_astro/* /fonts/*
+	header @revalidate Cache-Control "no-cache"
+
+	file_server
+
+	# Solo el 404 sirve la página propia (con su código 404); otros errores salen con la respuesta por defecto de Caddy.
+	handle_errors {
+		@notfound expression {err.status_code} == 404
+		handle @notfound {
+			import site_headers
+			header Cache-Control "no-cache"
+			rewrite * /404.html
+			file_server
+		}
+	}
+}
+
+# Cabeceras de seguridad del sitio público: CSP sin `connect-src` más allá de 'self' (el sitio no hace peticiones ni
+# carga recursos de terceros; coincide con las comprobaciones de `check-dist.mjs` de valeQR-public).
+(site_headers) {
+	header -Server
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), geolocation=(), microphone=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 	}
 }
 
@@ -94,4 +140,15 @@
 {$STAGING_API_DOMAIN} {
 	header X-Robots-Tag "noindex, nofollow"
 	import api api-staging:3000
+}
+
+# Sitio público. Sin SITE_DOMAIN el sitio queda inactivo (compose/edge/docker-compose.yml: HTTP en un nombre `.invalid`).
+# SITE_WWW_DOMAIN lo deriva Compose (`www.` + SITE_DOMAIN) y también queda inactivo si SITE_DOMAIN no está definido.
+{$SITE_DOMAIN:http://site.disabled.invalid} {
+	import site /srv/site/current
+}
+
+{$SITE_WWW_DOMAIN:http://www.site.disabled.invalid} {
+	header -Server
+	redir https://{$SITE_DOMAIN}{uri} permanent
 }

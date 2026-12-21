@@ -12,6 +12,9 @@ services:
       API_DOMAIN: ${API_DOMAIN:-http://api.disabled.invalid}
       STAGING_APP_DOMAIN: ${STAGING_APP_DOMAIN:-http://staging-app.disabled.invalid}
       STAGING_API_DOMAIN: ${STAGING_API_DOMAIN:-http://staging-api.disabled.invalid}
+      # Sitio público (valeQR-public). SITE_WWW_DOMAIN se deriva: `www.` + SITE_DOMAIN (inactivo si no hay SITE_DOMAIN).
+      SITE_DOMAIN: ${SITE_DOMAIN:-http://site.disabled.invalid}
+      SITE_WWW_DOMAIN: ${SITE_DOMAIN:+www.}${SITE_DOMAIN:-http://www.site.disabled.invalid}
       # Host de ingesta de Sentry para la CSP de la web (T119). Vacío = la CSP queda en 'self'.
       SENTRY_CONNECT_SRC: ${SENTRY_CONNECT_SRC:-}
     ports:
@@ -23,6 +26,7 @@ services:
       - ../../caddy:/etc/caddy:ro
       - ${WEB_ROOT:-/srv/autoqr/web}:/srv/web:ro
       - ${STAGING_WEB_ROOT:-/srv/autoqr-staging/web}:/srv/web-staging:ro
+      - ${SITE_ROOT:-/srv/autoqr/site}:/srv/site:ro
       - caddy_data:/data
       - caddy_config:/config
     # Una red por entorno: las API de producción y staging no se ven entre sí.
