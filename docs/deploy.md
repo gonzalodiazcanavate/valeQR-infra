@@ -52,6 +52,22 @@ Descomprime en `<carpeta web>/releases/<timestamp>` (`/srv/autoqr/web` o `/srv/a
 ### Para que sea automático (pendiente)
 Al reintroducir la CI de `valeQR-app`: que, con las comprobaciones en verde, al fusionar en `v‹ver›/snapshot` o al etiquetar `v‹ver›` lance este workflow (`gh workflow run deploy-web.yml` con un token limitado a `actions:write` en `valeQR-infra`), con `target` y `ref`. El workflow tendrá que estar en `main`. La aprobación de producción sigue en el environment. Sustituir el job `build` por el artefacto de la CI de la app (descargarlo entre repositorios exige otro token) solo merece la pena si construir dos veces molesta.
 
+## Sitio público
+Sitio estático `valeqr.es` (repo `valeQR-public`, Astro; estrategia en `valeQR-docs/docs/20-web-publica.md`). **Solo producción y solo a mano**: no hay staging del sitio (la vista previa se hace con `npm run preview` en `valeQR-public`; un host de vista previa con `noindex` queda fuera de T135) y no hay workflow.
+
+Pasos que no hace ningún script (T137, del responsable): registros DNS de `valeqr.es` y `www` en Cloudflare (DNS only), `SITE_DOMAIN=valeqr.es` (y `SITE_ROOT` si no es el valor por defecto) en `compose/edge/.env` y recrear Caddy (`up -d --force-recreate caddy`: un `reload` no relee el entorno). **Antes** de definir `SITE_DOMAIN`, desplegar el sitio al menos una vez para que `current` exista.
+
+### Desde la máquina del operador (`scripts/site-release.sh`)
+```bash
+scripts/site-release.sh build v0.1.0 site.tar.gz            # SITE_DIR: checkout de valeQR-public (por defecto ../valeQR-public)
+scripts/site-release.sh send  site.tar.gz <usuario>@<vps>   # REMOTE_DIR: infra en el VPS (/opt/valeQR-infra)
+```
+- `build` solo admite un **tag `v‹ver›`**, construye lo que hay en `origin` (no el checkout local) en un directorio temporal con `npm ci && npm run build`, exige `dist/index.html` y `dist/404.html`, ejecuta `node scripts/check-dist.mjs` del propio repo y empaqueta `dist/`. El tag lo crea el responsable al cerrar `valeQR-public` (T137); si el sitio sigue en modo borrador legal (`LEGAL_DRAFT`), se despliega como borrador (`noindex`).
+- `send` sube el paquete por una sola conexión SSH, hace `git pull --ff-only` en el VPS y ejecuta `site-deploy.sh`.
+
+### En el VPS (`scripts/site-deploy.sh <dist.tar.gz>`)
+Igual que `web-deploy.sh`: descomprime en `<SITE_ROOT>/releases/<timestamp>` (`/srv/autoqr/site` por defecto), exige `index.html` y `404.html` (si falta alguno, no activa nada), cambia el symlink relativo `current` de forma atómica y conserva las últimas 5 versiones (`KEEP_RELEASES`). **Rollback**: como en la web, repetir el despliegue del tag anterior o reapuntar el enlace dentro de `SITE_ROOT`: `ln -sfn releases/<anterior> current.tmp && mv -Tf current.tmp current`. Caddy sirve el cambio sin recargar.
+
 ## Workflow de GitHub (`.github/workflows/deploy.yml`)
 `workflow_dispatch` con el tag como entrada, sobre el *environment* `production`. **Configurar en GitHub**: reviewers obligatorios en ese environment y los secretos `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`. Ejecuta por SSH `git pull` + `scripts/deploy.sh <tag>`.
 

@@ -8,12 +8,12 @@
 | `compose/dev.yml` | PostgreSQL 17 local con los roles reales y Mailpit: `docker compose -f compose/dev.yml up -d --wait` |
 | `compose/docker-compose.yml` | Producción: `postgres`, `migrate` (perfil `tools`), `api`, `worker`; `s3-relay` y `s3-egress` (perfil `pgbackrest`, solo con `PG_ARCHIVE_MODE=on`; descartado en D124, no se usa) |
 | `compose/staging/` | `override.yml` sobre el anterior y plantilla de variables ([staging.md](staging.md)) |
-| `compose/edge/` | `caddy`, proxy público común a producción y staging, y sus variables (dominios, carpetas web) |
+| `compose/edge/` | `caddy`, proxy público común a producción y staging, y sus variables (dominios, carpetas web y del sitio público) |
 | `compose/monitoring/` | Uptime Kuma y su proxy de latidos, para una máquina distinta del VPS ([monitoring.md](monitoring.md)) |
 | `compose/postgres/` | Imagen de PostgreSQL con pgBackRest y socat, para el archivado WAL ([backups.md](backups.md#wal-continuo-y-pitr-pgbackrest)) |
 | `compose/initdb/01-roles.sh` | Crea roles y base `autoqr` en la primera inicialización del volumen |
 | `compose/prod.env.example` | Variables de producción (`compose/.env` real, no versionado) |
-| `caddy/Caddyfile` | TLS automático, CSP/HSTS, SPA, proxy de `/v1` y del dominio de la API, ambos entornos |
+| `caddy/Caddyfile` | TLS automático, CSP/HSTS, SPA, sitio público estático, proxy de `/v1` y del dominio de la API, ambos entornos |
 
 ## Worker (pg-boss)
 - Servicio `worker`: misma imagen que `api` (`API_TAG`), comando `node dist/worker.js`, sin puertos. Como `api`, recibe `SENTRY_DSN` y `SENTRY_ENVIRONMENT` ([monitoring.md](monitoring.md#sentry)). Usa `DATABASE_URL` (rol `autoqr_app_login`), las claves `MFA_ENCRYPTION_KEY` y `QR_SIGNING_KEYS` (como la API) y las variables de email `SMTP_URL`, `EMAIL_FROM`, `APP_PUBLIC_URL` y las de push `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (Web Push; sin la privada queda inactivo). `api` recibe solo `VAPID_PUBLIC_KEY` ([secrets.md](secrets.md#claves-vapid-web-push)).
@@ -51,7 +51,7 @@ Las contraseñas solo se aplican al crear el volumen; cambiarlas después requie
 - API: `read_only`, `tmpfs /tmp`, `cap_drop: ALL`, `no-new-privileges`.
 
 ## Caddy
-- Proyecto Compose propio (`compose/edge/`, `scripts/edge.sh`). Dominios por `APP_DOMAIN`, `API_DOMAIN`, `STAGING_APP_DOMAIN` y `STAGING_API_DOMAIN`; el que falte deja ese sitio inactivo.
+- Proyecto Compose propio (`compose/edge/`, `scripts/edge.sh`). Dominios por `APP_DOMAIN`, `API_DOMAIN`, `STAGING_APP_DOMAIN` y `STAGING_API_DOMAIN`; el que falte deja ese sitio inactivo. El sitio público (`SITE_DOMAIN`, ver abajo) sigue la misma regla.
 - **La web llama a la API en su propio dominio**: `APP_DOMAIN/v1/*` va a la API (como el proxy de Vite en desarrollo) y el resto es la SPA. Así no hace falta CORS y la web puede leer la cookie CSRF. Por eso el build de la web va sin `VITE_API_URL`.
 - `API_DOMAIN` sigue publicado para la monitorización (no hay app móvil: solo web, ADR-018). `CORS_ORIGINS` queda vacía (sin CORS) salvo que aparezca otro origen.
 - IP del cliente: Caddy descarta el `X-Forwarded-For` que envíe el cliente y pone la real; la API confía en ella (`TRUST_PROXY`) para el límite por IP y la auditoría. No configurar `trusted_proxies` ni poner otro proxy delante sin revisar esto.
@@ -59,10 +59,20 @@ Las contraseñas solo se aplican al crear el volumen; cambiarlas después requie
 - La SPA se sirve desde `<carpeta>/current` (enlace **relativo** a `releases/…`, ver `deploy.md`).
 - CSP estricta (`default-src 'self'`, `connect-src 'self'` más, si se define `SENTRY_CONNECT_SRC`, el host de ingesta de Sentry), HSTS, `Permissions-Policy` con cámara solo propia. `index.html` (también en rutas internas) se revalida siempre; `/assets/*` inmutables.
 - `/.well-known/apple-app-site-association` con `Content-Type: application/json`: resto de la preparación de app links; **no se completa** (T92 aplazada: solo web, ADR-018) y puede retirarse del Caddyfile.
+- **`X-Robots-Tag: noindex, nofollow` en la SPA** (N9): `APP_DOMAIN` y staging lo envían en la rama `handle` de la SPA (`(web)`), no en `/v1/*`: la API no cambia y el resto de cabeceras de la SPA tampoco (comprobado comparando las respuestas con el Caddyfile anterior). `robots.txt` no basta para sacar la SPA de los buscadores.
 - Se monta la carpeta `caddy/` entera: `scripts/edge.sh` recarga sin cortes tras un `git pull`.
 
+### Sitio público (`SITE_DOMAIN`, T135)
+Sitio estático de `valeQR-public` (`valeqr.es`). Fragmentos `(site)` y `(site_headers)` del Caddyfile.
+- **Inactivo por defecto**: sin `SITE_DOMAIN` el sitio escucha en `http://site.disabled.invalid` (solo HTTP, sin certificado ni DNS), como los demás. `SITE_WWW_DOMAIN` lo deriva `compose/edge/docker-compose.yml` (`www.` + `SITE_DOMAIN`, o `http://www.site.disabled.invalid`); `www` → **301** al apex conservando ruta y *query*. Con `SITE_DOMAIN` definido, Caddy pide certificado para el apex y para `www`: ambos registros DNS deben existir antes.
+- **Carpeta**: volumen `SITE_ROOT` (por defecto `/srv/autoqr/site`) montado en `/srv/site`; se sirve `/srv/site/current` (symlink relativo a `releases/…`, [deploy.md](deploy.md#sitio-público)).
+- **Sin SPA**: `file_server` sin `try_files … /index.html`. Un directorio sin barra final (`/funcionalidades`) se redirige a la forma con barra (**308**, lo hace `file_server`); una ruta inexistente responde **404 real** con el cuerpo de `/404.html` (`handle_errors` solo para 404; otros errores, la respuesta por defecto). `/404.html` también es accesible directamente (200, la página lleva `noindex`).
+- **Cabeceras** (también en la 404): HSTS (`max-age=31536000; includeSubDomains`, igual que la SPA), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), geolocation=(), microphone=()`, CSP `default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'` y sin `Server`. `encode zstd gzip`.
+- **Caché**: `Cache-Control: public, max-age=31536000, immutable` para `/_astro/*` (CSS, imágenes y fuentes con hash) y `/fonts/*`; `no-cache` para el resto (HTML, `og/`, `robots.txt`, sitemaps, favicon) y para la 404.
+- `includeSubDomains` en el apex cubre todos los subdominios de `valeqr.es`: cualquier subdominio futuro debe servirse por HTTPS.
+
 ## Validación
-Sin CI: se ejecutan en local `node scripts/docs-check.mjs`, `docker compose ... config -q` de producción, staging, edge y monitoring (con `.env` de prueba rellenos, fuera del repo), `docker compose -f compose/dev.yml config -q`, `caddy validate` y `shellcheck -x scripts/*.sh` (estos dos, con contenedores si no están instalados; `caddy validate` necesita los dominios: `docker run --rm --env-file compose/edge/env.example -v "$PWD/caddy:/etc/caddy:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile`) y `actionlint` si se toca un workflow.
+Sin CI: se ejecutan en local `node scripts/docs-check.mjs`, `docker compose ... config -q` de producción, staging, edge y monitoring (con `.env` de prueba rellenos, fuera del repo), `docker compose -f compose/dev.yml config -q`, `caddy validate` y `shellcheck -x scripts/*.sh` (estos dos, con contenedores si no están instalados; `caddy validate` necesita los dominios; los del sitio público tienen valor por defecto inactivo y se prueban también con `-e SITE_DOMAIN=valeqr.es -e SITE_WWW_DOMAIN=www.valeqr.es`: `docker run --rm --env-file compose/edge/env.example -v "$PWD/caddy:/etc/caddy:ro" caddy:2 caddy validate --config /etc/caddy/Caddyfile`) y `actionlint` si se toca un workflow.
 
 ## Decisiones y deuda
 - Staging comparte VPS y Caddy con producción: una caída del VPS o de Caddy afecta a ambos ([staging.md](staging.md)).
