@@ -47,7 +47,7 @@
 	}
 }
 
-# Sitio público estático (valeqr.es, repo valeQR-public). Argumento: carpeta servida (symlink `current`).
+# Sitio público estático (valeqr.es, repo valeQR-public). Argumentos: carpeta servida (symlink `current`) y API.
 # No hay SPA: sin `try_files … /index.html`, una ruta que no existe responde 404 real con la página /404.html.
 # Los directorios sin barra final se redirigen a la canónica con barra (`file_server` lo hace solo; 308).
 (site) {
@@ -62,7 +62,14 @@
 	@revalidate not path /_astro/* /fonts/*
 	header @revalidate Cache-Control "no-cache"
 
-	file_server
+	# Única llamada del sitio a la API: el formulario de contacto, en su mismo origen (sin CORS ni cambios en la CSP).
+	handle /v1/contact {
+		import proxy {args[1]}
+	}
+
+	handle {
+		file_server
+	}
 
 	# Solo el 404 sirve la página propia (con su código 404); otros errores salen con la respuesta por defecto de Caddy.
 	handle_errors {
@@ -76,8 +83,8 @@
 	}
 }
 
-# Cabeceras de seguridad del sitio público: CSP sin `connect-src` más allá de 'self' (el sitio no hace peticiones ni
-# carga recursos de terceros; coincide con las comprobaciones de `check-dist.mjs` de valeQR-public).
+# Cabeceras de seguridad del sitio público: CSP sin `connect-src` más allá de 'self' (el sitio solo llama a su propio
+# formulario de contacto y no carga recursos de terceros; coincide con las comprobaciones de `check-dist.mjs` de valeQR-public).
 (site_headers) {
 	header -Server
 	header {
@@ -145,7 +152,7 @@
 # Sitio público. Sin SITE_DOMAIN el sitio queda inactivo (compose/edge/docker-compose.yml: HTTP en un nombre `.invalid`).
 # SITE_WWW_DOMAIN lo deriva Compose (`www.` + SITE_DOMAIN) y también queda inactivo si SITE_DOMAIN no está definido.
 {$SITE_DOMAIN:http://site.disabled.invalid} {
-	import site /srv/site/current
+	import site /srv/site/current api-prod:3000
 }
 
 {$SITE_WWW_DOMAIN:http://www.site.disabled.invalid} {
