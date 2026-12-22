@@ -9,6 +9,7 @@ Nada secreto en claro en git, CI ni logs. Cifrado con **sops + age**; cada secre
 | Secreto | Dónde |
 |---|---|
 | `compose/.env` de producción | Cifrado en `secrets/prod.env.enc` (sops); se descifra en el VPS al desplegar |
+| `CONTACT_EMAIL_TO` (buzón personal del operador que recibe el formulario de contacto) | En `compose/.env` / `secrets/*.env.enc`; la recibe `api`. No se escribe en el repo |
 | `SMTP_URL` (usuario y clave SMTP de Brevo, con codificación URL) | En `compose/.env` / `secrets/*.env.enc`; la reciben `api` y `worker`. Credenciales del operador en `~/.valeqr-secrets/brevo-smtp-*.txt` |
 | (descartado, D124) `PGBACKREST_S3_KEY`, `PGBACKREST_S3_KEY_SECRET`, `PGBACKREST_CIPHER_PASS` (WAL y PITR) | En `compose/.env` / `secrets/prod.env.enc`; las recibe `postgres`. La contraseña de cifrado **además fuera del VPS** (sin ella no hay restauración; no se cambia sin crear un repositorio nuevo) |
 | Clave privada age del VPS (descifrar `.enc`) | Solo en el VPS (`~/.config/sops/age/keys.txt`) + copia del operador |

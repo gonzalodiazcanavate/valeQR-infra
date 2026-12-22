@@ -130,6 +130,10 @@ services:
       REDEMPTION_USER_RATE_LIMIT_MAX: ${REDEMPTION_USER_RATE_LIMIT_MAX:-60}
       # Web Push (T123): la API solo publica la clave pública (/v1/app-config); la privada es solo del worker.
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      # Buzón que recibe el formulario de contacto. Vacío = el formulario responde error.
+      CONTACT_EMAIL_TO: ${CONTACT_EMAIL_TO:-}
+      CONTACT_RATE_LIMIT_MAX: ${CONTACT_RATE_LIMIT_MAX:-5}
+      CONTACT_DAILY_MAX: ${CONTACT_DAILY_MAX:-50}
       # Errores a Sentry (T118; docs/monitoring.md). Sin DSN, desactivado.
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}

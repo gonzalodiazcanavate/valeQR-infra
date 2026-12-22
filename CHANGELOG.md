@@ -4,6 +4,9 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Añadido (formulario de contacto)
+- `valeqr.es` pasa `/v1/contact` a la API de producción; variables `CONTACT_EMAIL_TO`, `CONTACT_RATE_LIMIT_MAX` y `CONTACT_DAILY_MAX` en `api`.
+
 ### Añadido
 - Sitio estático de `valeqr.es` en Caddy (`SITE_DOMAIN`, `SITE_ROOT`; inactivo por defecto; `www` → 301 al apex; 404 real, CSP, HSTS y caché inmutable para `/_astro/*`) y scripts `site-release.sh` / `site-deploy.sh` (producción desde tag, despliegue atómico) (T135).
 
