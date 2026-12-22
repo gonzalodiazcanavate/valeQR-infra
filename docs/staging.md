@@ -2,7 +2,7 @@
 
 - **Repo**: valeQR-infra · **Estado**: preparado y ensayado en local; **desplegado en el VPS y público en `https://staging.valeqr.es`** (2026-12-18, ver [vps-bootstrap.md](vps-bootstrap.md) §8 y §9; certificado de Let's Encrypt, correo por Brevo con `no-reply@valeqr.es`, login real verificado) · **Requisitos**: RNF-DISP-02
 
-Entorno para probar lo fusionado en `v‹ver›/snapshot` antes de producción. Comparte VPS con ella, pero no datos ni claves.
+Entorno para probar lo fusionado en `v‹ver›/snapshot` antes de producción (`‹ver›` es la de cada repo: `‹ver-api›`, `‹ver-app›` y `‹ver-infra›` no tienen por qué coincidir). Comparte VPS con ella, pero no datos ni claves.
 
 ## Cómo está montado
 | Proyecto Compose | Ficheros | Variables | Contiene |
@@ -25,12 +25,12 @@ Requisitos: VPS preparado ([vps-bootstrap.md](vps-bootstrap.md)) y dominio regis
 1. **DNS** (hecho en Cloudflare, «DNS only»): registros A de `staging.valeqr.es` y `api.staging.valeqr.es` al VPS (sobre AAAA, ver vps-bootstrap §6).
 2. **Imagen de la API desde snapshot** (en la máquina del operador; no hay CI):
    ```bash
-   cd valeQR-api && git checkout v0.1.0/snapshot && git pull --ff-only
+   cd valeQR-api && git checkout v‹ver-api›/snapshot && git pull --ff-only
    TAG=sha-$(git rev-parse --short HEAD)
    docker build -t ghcr.io/gonzalodiazcanavate/valeqr-api:$TAG .
    docker push ghcr.io/gonzalodiazcanavate/valeqr-api:$TAG   # token con write:packages
    ```
-3. **En el VPS**, en `/opt/valeQR-infra` (debe estar en `v0.1.0/release`, no en `main`: `git branch --show-current`; ver vps-bootstrap §3):
+3. **En el VPS**, en `/opt/valeQR-infra` (debe estar en la `v‹ver-infra›/release` en curso, no en `main`: `git branch --show-current`; ver vps-bootstrap §3):
    ```bash
    mkdir -p /srv/autoqr-staging/web/releases /srv/autoqr/web/releases
    cp compose/staging/env.example compose/staging/.env   # rellenar: claves y contraseñas propias de staging
@@ -41,7 +41,7 @@ Requisitos: VPS preparado ([vps-bootstrap.md](vps-bootstrap.md)) y dominio regis
    Cifrar después el `.env` en `secrets/staging.env.enc` ([secrets.md](secrets.md)).
 4. **Web** (en la máquina del operador, desde `valeQR-infra`; detalle en [deploy.md](deploy.md#web)):
    ```bash
-   scripts/web-release.sh build staging v0.1.0/snapshot dist.tar.gz
+   scripts/web-release.sh build staging v‹ver-app›/snapshot dist.tar.gz
    scripts/web-release.sh send staging dist.tar.gz <usuario>@<vps>
    ```
 5. **Primer administrador de plataforma** (en el VPS; la contraseña, por entorno y sin dejarla en el historial):
