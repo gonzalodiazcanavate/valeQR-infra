@@ -4,6 +4,9 @@ Todos los cambios relevantes de este repositorio. Formato: [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Documentación
+- El versionado es independiente por repositorio: regla explícita y sin versiones «en curso» escritas a mano.
+
 ### Añadido (formulario de contacto)
 - `valeqr.es` pasa `/v1/contact` a la API de producción; variables `CONTACT_EMAIL_TO`, `CONTACT_RATE_LIMIT_MAX` y `CONTACT_DAILY_MAX` en `api`.
 
